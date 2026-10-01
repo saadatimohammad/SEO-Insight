@@ -1,0 +1,7 @@
+# Central display defaults for current and future Excel reports.
+# No BI exporter is enabled. CTR sheet columns live in definitions/ctr_opportunities.py.
+[excel]
+url_width = 68
+min_width = 10
+max_width = 70
+hyperlink_color = "0563C1"

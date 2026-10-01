@@ -1,0 +1,51 @@
+# ==================================================
+# MYSQL DATABASE
+# ==================================================
+
+[database]
+
+# Database engine used for analytical data storage.
+engine = "mysql"
+
+# Hostname of the MySQL server.
+# localhost means the database runs on this computer.
+host = "localhost"
+
+# Network port used to connect to MySQL.
+port = 3306
+
+# Name of the MySQL database used by this project.
+database = "seo_insight"
+
+# ==================================================
+# CTR OPPORTUNITIES
+# ==================================================
+
+[ctr_opportunities]
+
+
+# Installed Excel report language (English in this release).
+report_language = "en"
+
+# Same-type peer model is only used with enough independent evidence.
+minimum_effective_peers = 3.0
+# Exposure floor for descriptive historical CTR windows.
+minimum_historical_impressions = 10
+# Keep false for standard article anchors. Set true for hash-routed SPAs.
+preserve_hash_routes = false
+
+[ctr_opportunities.page_type_patterns]
+product = ["/item/"]
+category = ["/collection/"]
+article = ["/blog/"]
+
+# URL validation is separate from CTR estimation. Normalization flags create
+# diagnostic canonical keys only: variants are NEVER automatically merged.
+[ctr_opportunities.url_quality]
+preserve_hash_routes = false
+normalize_www = false
+normalize_scheme = false
+normalize_trailing_slash = false
+lowercase_path = false
+strip_tracking_params = false
+# Optional: set canonical_host to your own domain only when a single domain is intended.
