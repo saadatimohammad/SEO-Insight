@@ -1,8 +1,15 @@
 import pandas as pd
 
+from src.analysis.seo_opportunities.ctr.core import (
+    classify_page_type,
+)
+
 
 # Convert daily page-level data into weekly observations.
-def aggregate_weekly_data(df: pd.DataFrame) -> pd.DataFrame:
+def aggregate_weekly_data(
+    df: pd.DataFrame,
+    page_type_patterns: dict[str, list[str]],
+) -> pd.DataFrame:
 
     required_columns = {
         "landing_page",
@@ -19,15 +26,12 @@ def aggregate_weekly_data(df: pd.DataFrame) -> pd.DataFrame:
             f"Missing required columns: {sorted(missing_columns)}"
         )
 
+    if not page_type_patterns:
+        raise ValueError("Page type patterns must not be empty.")
+
     data = df.copy()
 
     data["date"] = pd.to_datetime(data["date"])
-
-    data["page_type"] = (
-        data["landing_page"]
-        .str.extract(r"https?://[^/]+/([^/?#]+)")[0]
-        .fillna("homepage")
-    )
 
     data["week_start"] = (
         data["date"]
@@ -41,7 +45,7 @@ def aggregate_weekly_data(df: pd.DataFrame) -> pd.DataFrame:
 
     weekly_data = (
         data.groupby(
-            ["landing_page", "page_type", "week_start"],
+            ["landing_page", "week_start"],
             as_index=False,
         )
         .agg(
@@ -63,6 +67,16 @@ def aggregate_weekly_data(df: pd.DataFrame) -> pd.DataFrame:
     weekly_data["avg_position"] = (
         weekly_data["weighted_position"]
         / weekly_data["impressions"]
+    )
+
+    # Classify each unique URL only once.
+    page_types = {
+        url: classify_page_type(url, page_type_patterns)
+        for url in weekly_data["landing_page"].unique()
+    }
+
+    weekly_data["page_type"] = (
+        weekly_data["landing_page"].map(page_types)
     )
 
     weekly_data = weekly_data.drop(
