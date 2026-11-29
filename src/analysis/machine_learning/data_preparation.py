@@ -1,8 +1,46 @@
+
 import pandas as pd
 
 from src.analysis.seo_opportunities.ctr.core import (
     classify_page_type,
 )
+
+
+# Remove incomplete calendar weeks at dataset boundaries.
+def remove_incomplete_weeks(
+    df: pd.DataFrame,
+) -> pd.DataFrame:
+
+    if "date" not in df.columns:
+        raise ValueError("Missing required column: date")
+
+    data = df.copy()
+
+    data["date"] = pd.to_datetime(data["date"])
+
+    if data.empty:
+        return data
+
+    if data["date"].isna().any():
+        raise ValueError("Invalid dates found.")
+
+    first_date = data["date"].min().normalize()
+    last_date = data["date"].max().normalize()
+
+    first_complete_week = first_date + pd.Timedelta(
+        days=(7 - first_date.weekday()) % 7
+    )
+
+    last_complete_week_end = last_date - pd.Timedelta(
+        days=(last_date.weekday() + 1) % 7
+    )
+
+    return data[
+        data["date"].dt.normalize().between(
+            first_complete_week,
+            last_complete_week_end,
+        )
+    ].reset_index(drop=True)
 
 
 # Convert daily page-level data into weekly observations.
@@ -86,3 +124,19 @@ def aggregate_weekly_data(
     return weekly_data.sort_values(
         ["landing_page", "week_start"]
     ).reset_index(drop=True)
+
+
+# Prepare complete weekly observations from daily page-level data.
+def prepare_weekly_data(
+    df: pd.DataFrame,
+    page_type_patterns: dict[str, list[str]],
+) -> pd.DataFrame:
+
+    complete_data = remove_incomplete_weeks(df)
+
+    weekly_data = aggregate_weekly_data(
+        complete_data,
+        page_type_patterns,
+    )
+
+    return weekly_data

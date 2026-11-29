@@ -1,8 +1,11 @@
+
 import pandas as pd
 import pytest
 
 from src.analysis.machine_learning.data_preparation import (
     aggregate_weekly_data,
+    remove_incomplete_weeks,
+    prepare_weekly_data,
 )
 
 
@@ -173,3 +176,167 @@ def test_empty_page_type_patterns():
 
     with pytest.raises(ValueError, match="Page type patterns"):
         aggregate_weekly_data(df, page_type_patterns={})
+
+
+# Verify that incomplete weeks at dataset boundaries are removed.
+@pytest.mark.parametrize(
+    "start, end, expected_start, expected_end",
+    [
+        ("2026-06-03", "2026-06-14", "2026-06-08", "2026-06-14"),
+        ("2026-06-01", "2026-06-10", "2026-06-01", "2026-06-07"),
+        ("2026-06-03", "2026-06-17", "2026-06-08", "2026-06-14"),
+        ("2026-06-01", "2026-06-14", "2026-06-01", "2026-06-14"),
+    ],
+)
+def test_remove_incomplete_week_boundaries(
+    start,
+    end,
+    expected_start,
+    expected_end,
+):
+
+    df = pd.DataFrame({
+        "date": pd.date_range(start, end)
+    })
+
+    result = remove_incomplete_weeks(df)
+
+    expected = pd.DataFrame({
+        "date": pd.date_range(expected_start, expected_end)
+    })
+
+    pd.testing.assert_frame_equal(result, expected)
+
+
+# Verify that a range without a complete week returns no rows.
+def test_no_complete_weeks():
+
+    df = pd.DataFrame({
+        "date": pd.date_range("2026-06-03", "2026-06-05")
+    })
+
+    assert remove_incomplete_weeks(df).empty
+
+
+# Verify that empty input is handled safely.
+def test_remove_incomplete_weeks_empty_input():
+
+    df = pd.DataFrame({"date": []})
+
+    assert remove_incomplete_weeks(df).empty
+
+
+# Verify that a missing date column raises an error.
+def test_remove_incomplete_weeks_missing_date():
+
+    with pytest.raises(ValueError, match="Missing required column: date"):
+        remove_incomplete_weeks(
+            pd.DataFrame({"clicks": [1]})
+        )
+
+
+# Verify that invalid dates are rejected.
+@pytest.mark.parametrize(
+    "invalid_date",
+    [None, "not-a-date"],
+)
+def test_remove_incomplete_weeks_invalid_date(invalid_date):
+
+    df = pd.DataFrame({
+        "date": [invalid_date]
+    })
+
+    with pytest.raises(ValueError):
+        remove_incomplete_weeks(df)
+
+
+# Verify that incomplete weeks are removed before aggregation.
+def test_prepare_weekly_data_removes_incomplete_weeks(
+    page_type_patterns,
+):
+
+    dates = pd.date_range(
+        "2026-06-03",
+        "2026-06-17",
+    )
+
+    df = pd.DataFrame({
+        "landing_page": "https://example.com/blog/1",
+        "date": dates,
+        "impressions": 100,
+        "clicks": 5,
+        "avg_position": 3.0,
+    })
+
+    result = prepare_weekly_data(
+        df,
+        page_type_patterns,
+    )
+
+    assert len(result) == 1
+    assert result.iloc[0]["week_start"] == pd.Timestamp(
+        "2026-06-08"
+    )
+    assert result.iloc[0]["impressions"] == 700
+    assert result.iloc[0]["clicks"] == 35
+    assert result.iloc[0]["CTR"] == pytest.approx(0.05)
+    assert result.iloc[0]["avg_position"] == pytest.approx(3.0)
+    assert result.iloc[0]["page_type"] == "article"
+
+
+# Verify that complete weeks are preserved during preparation.
+def test_prepare_weekly_data_preserves_complete_weeks(
+    page_type_patterns,
+):
+
+    dates = pd.date_range(
+        "2026-06-01",
+        "2026-06-14",
+    )
+
+    df = pd.DataFrame({
+        "landing_page": "https://example.com/item/1",
+        "date": dates,
+        "impressions": 100,
+        "clicks": 5,
+        "avg_position": 4.0,
+    })
+
+    result = prepare_weekly_data(
+        df,
+        page_type_patterns,
+    )
+
+    assert len(result) == 2
+    assert result["impressions"].sum() == 1400
+    assert result["clicks"].sum() == 70
+    assert result["week_start"].tolist() == [
+        pd.Timestamp("2026-06-01"),
+        pd.Timestamp("2026-06-08"),
+    ]
+
+
+# Verify that preparation handles ranges without complete weeks.
+def test_prepare_weekly_data_without_complete_weeks(
+    page_type_patterns,
+):
+
+    dates = pd.date_range(
+        "2026-06-03",
+        "2026-06-05",
+    )
+
+    df = pd.DataFrame({
+        "landing_page": "https://example.com/blog/1",
+        "date": dates,
+        "impressions": 100,
+        "clicks": 5,
+        "avg_position": 3.0,
+    })
+
+    result = prepare_weekly_data(
+        df,
+        page_type_patterns,
+    )
+
+    assert result.empty
