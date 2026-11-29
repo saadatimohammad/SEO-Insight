@@ -17,20 +17,22 @@ port = 3306
 # Name of the MySQL database used by this project.
 database = "seo_insight"
 
+
 # ==================================================
 # CTR OPPORTUNITIES
 # ==================================================
 
 [ctr_opportunities]
 
-
 # Installed Excel report language (English in this release).
 report_language = "en"
 
 # Same-type peer model is only used with enough independent evidence.
 minimum_effective_peers = 3.0
+
 # Exposure floor for descriptive historical CTR windows.
 minimum_historical_impressions = 10
+
 # Keep false for standard article anchors. Set true for hash-routed SPAs.
 preserve_hash_routes = false
 
@@ -49,3 +51,32 @@ normalize_trailing_slash = false
 lowercase_path = false
 strip_tracking_params = false
 # Optional: set canonical_host to your own domain only when a single domain is intended.
+
+
+# ==================================================
+# MACHINE LEARNING
+# ==================================================
+
+[machine_learning]
+
+# Historical rolling windows measured in weeks.
+historical_windows = [4, 12, 26, 52]
+
+# Default minimum weekly impressions for eligible observations.
+default_min_impressions = 100
+
+# Proportion of chronological data reserved for model development.
+train_ratio = 0.80
+
+# Random seed for reproducible model training.
+random_state = 42
+
+# Enable impression-based sample weighting during training.
+use_impression_weights = true
+
+# Page-type-specific minimum weekly impression thresholds.
+[machine_learning.min_impressions_by_page_type]
+article = 100
+category = 50
+product = 10
+other = 50
