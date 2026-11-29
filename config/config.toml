@@ -1,3 +1,4 @@
+
 # ==================================================
 # MYSQL DATABASE
 # ==================================================
@@ -65,8 +66,12 @@ historical_windows = [4, 12, 26, 52]
 # Default minimum weekly impressions for eligible observations.
 default_min_impressions = 100
 
-# Proportion of chronological data reserved for model development.
-train_ratio = 0.80
+# Proportion of chronological weeks reserved for model training.
+train_ratio = 0.70
+
+# Proportion of chronological weeks reserved for model validation.
+# The remaining proportion is reserved for final testing.
+validation_ratio = 0.15
 
 # Random seed for reproducible model training.
 random_state = 42

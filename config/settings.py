@@ -1,5 +1,7 @@
+
 from pathlib import Path
 import tomllib
+import math
 
 
 # ============================================================
@@ -112,6 +114,37 @@ def validate_split_ratio(value, name):
     return float(value)
 
 
+# Validate chronological split ratios and calculate the test ratio.
+def validate_split_ratios(train_ratio, validation_ratio):
+
+    train_ratio = validate_split_ratio(
+        train_ratio,
+        "machine_learning.train_ratio"
+    )
+
+    validation_ratio = validate_split_ratio(
+        validation_ratio,
+        "machine_learning.validation_ratio"
+    )
+
+    total_ratio = train_ratio + validation_ratio
+
+    if total_ratio >= 1.0 or math.isclose(
+        total_ratio,
+        1.0,
+        rel_tol=0.0,
+        abs_tol=1e-12
+    ):
+        raise ValueError(
+            "The sum of training and validation ratios "
+            "must be less than 1."
+        )
+
+    test_ratio = 1.0 - total_ratio
+
+    return train_ratio, validation_ratio, test_ratio
+
+
 # Validate a random seed supported by scikit-learn.
 def validate_random_state(value, name):
 
@@ -204,10 +237,14 @@ ML_MIN_IMPRESSIONS_BY_PAGE_TYPE = validate_page_type_thresholds(
     "machine_learning.min_impressions_by_page_type"
 )
 
-# Expose the chronological training ratio.
-ML_TRAIN_RATIO = validate_split_ratio(
+# Expose validated chronological dataset split ratios.
+(
+    ML_TRAIN_RATIO,
+    ML_VALIDATION_RATIO,
+    ML_TEST_RATIO
+) = validate_split_ratios(
     ML_CONFIG["train_ratio"],
-    "machine_learning.train_ratio"
+    ML_CONFIG["validation_ratio"]
 )
 
 # Expose the random seed for reproducible training.
