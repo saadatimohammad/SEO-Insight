@@ -85,3 +85,34 @@ article = 100
 category = 50
 product = 10
 other = 50
+
+
+# ==================================================
+# MACHINE LEARNING MODEL HYPERPARAMETERS
+# ==================================================
+
+# Linear Regression baseline configuration.
+[machine_learning.models.linear_regression]
+fit_intercept = true
+
+# Ridge Regression configuration.
+[machine_learning.models.ridge]
+alpha = 1.0
+fit_intercept = true
+
+# Random Forest configuration.
+[machine_learning.models.random_forest]
+n_estimators = 100
+max_depth = 15
+min_samples_leaf = 5
+n_jobs = -1
+
+# Histogram Gradient Boosting configuration.
+[machine_learning.models.hist_gradient_boosting]
+max_iter = 100
+learning_rate = 0.1
+max_leaf_nodes = 31
+min_samples_leaf = 20
+
+# Disable automatic random validation splitting.
+early_stopping = false

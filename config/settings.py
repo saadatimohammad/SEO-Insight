@@ -70,6 +70,36 @@ def validate_positive_integer(value, name):
     return value
 
 
+# Validate a finite positive numeric configuration value.
+def validate_positive_number(value, name):
+
+    if (
+        type(value) not in (int, float)
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise ValueError(
+            f"{name} must be a finite positive number."
+        )
+
+    return float(value)
+
+
+# Validate a finite non-negative numeric configuration value.
+def validate_non_negative_number(value, name):
+
+    if (
+        type(value) not in (int, float)
+        or not math.isfinite(value)
+        or value < 0
+    ):
+        raise ValueError(
+            f"{name} must be a finite non-negative number."
+        )
+
+    return float(value)
+
+
 # Validate a numeric ratio between zero and one.
 def validate_ratio(value, name):
     if type(value) not in (int, float) or not 0 <= value <= 1:
@@ -192,6 +222,149 @@ def validate_page_type_thresholds(value, name):
     return validated
 
 
+# Validate the number of parallel processing jobs.
+def validate_n_jobs(value, name):
+
+    if type(value) is not int or value == 0:
+        raise ValueError(
+            f"{name} must be a non-zero integer."
+        )
+
+    return value
+
+
+# Validate the maximum number of leaf nodes.
+def validate_max_leaf_nodes(value, name):
+
+    value = validate_positive_integer(value, name)
+
+    if value < 2:
+        raise ValueError(
+            f"{name} must be at least 2."
+        )
+
+    return value
+
+
+# Validate that automatic random early stopping is disabled.
+def validate_early_stopping(value, name):
+
+    value = validate_boolean(value, name)
+
+    if value:
+        raise ValueError(
+            f"{name} must be false for chronological training."
+        )
+
+    return value
+
+
+# Define the supported hyperparameters and their validators.
+ML_MODEL_PARAMETER_VALIDATORS = {
+    "linear_regression": {
+        "fit_intercept": validate_boolean,
+    },
+    "ridge": {
+        "alpha": validate_non_negative_number,
+        "fit_intercept": validate_boolean,
+    },
+    "random_forest": {
+        "n_estimators": validate_positive_integer,
+        "max_depth": validate_positive_integer,
+        "min_samples_leaf": validate_positive_integer,
+        "n_jobs": validate_n_jobs,
+    },
+    "hist_gradient_boosting": {
+        "max_iter": validate_positive_integer,
+        "learning_rate": validate_positive_number,
+        "max_leaf_nodes": validate_max_leaf_nodes,
+        "min_samples_leaf": validate_positive_integer,
+        "early_stopping": validate_early_stopping,
+    },
+}
+
+
+# Validate the complete hyperparameter configuration for one model.
+def validate_model_parameters(model_name, parameters):
+
+    if model_name not in ML_MODEL_PARAMETER_VALIDATORS:
+        raise ValueError(
+            f"Unsupported model: {model_name}"
+        )
+
+    if not isinstance(parameters, dict):
+        raise ValueError(
+            f"Parameters for {model_name} must be a dictionary."
+        )
+
+    validators = ML_MODEL_PARAMETER_VALIDATORS[model_name]
+
+    expected_parameters = set(validators)
+    supplied_parameters = set(parameters)
+
+    missing_parameters = (
+        expected_parameters - supplied_parameters
+    )
+
+    unknown_parameters = (
+        supplied_parameters - expected_parameters
+    )
+
+    if missing_parameters:
+        raise ValueError(
+            f"Missing parameters for {model_name}: "
+            f"{sorted(missing_parameters)}"
+        )
+
+    if unknown_parameters:
+        raise ValueError(
+            f"Unknown parameters for {model_name}: "
+            f"{sorted(unknown_parameters, key=str)}"
+        )
+
+    return {
+        parameter: validator(
+            parameters[parameter],
+            f"machine_learning.models.{model_name}.{parameter}"
+        )
+        for parameter, validator in validators.items()
+    }
+
+
+# Validate the configuration of all supported regression models.
+def validate_model_configurations(value):
+
+    if not isinstance(value, dict):
+        raise ValueError(
+            "machine_learning.models must be a dictionary."
+        )
+
+    expected_models = set(ML_MODEL_PARAMETER_VALIDATORS)
+    configured_models = set(value)
+
+    missing_models = expected_models - configured_models
+    unknown_models = configured_models - expected_models
+
+    if missing_models:
+        raise ValueError(
+            f"Missing model configurations: {sorted(missing_models)}"
+        )
+
+    if unknown_models:
+        raise ValueError(
+            f"Unknown model configurations: "
+            f"{sorted(unknown_models, key=str)}"
+        )
+
+    return {
+        model_name: validate_model_parameters(
+            model_name,
+            value[model_name],
+        )
+        for model_name in ML_MODEL_PARAMETER_VALIDATORS
+    }
+
+
 # ============================================================
 # 3. LOAD AND VALIDATE USER CONFIGURATION
 # ============================================================
@@ -257,4 +430,9 @@ ML_RANDOM_STATE = validate_random_state(
 ML_USE_IMPRESSION_WEIGHTS = validate_boolean(
     ML_CONFIG["use_impression_weights"],
     "machine_learning.use_impression_weights"
+)
+
+# Expose validated regression model hyperparameters.
+ML_MODEL_PARAMETERS = validate_model_configurations(
+    ML_CONFIG["models"]
 )
