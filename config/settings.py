@@ -365,6 +365,213 @@ def validate_model_configurations(value):
     }
 
 
+# Define supported experiment ranking metrics and sort directions.
+ML_RANKING_METRIC_DIRECTIONS = {
+    "mae": "ascending",
+    "rmse": "ascending",
+    "r2": "descending",
+    "weighted_mae": "ascending",
+    "weighted_rmse": "ascending",
+}
+
+
+# Validate the models selected for experimentation.
+def validate_experiment_models(value):
+
+    name = "machine_learning.experiments.models"
+
+    if not isinstance(value, (list, tuple)) or not value:
+        raise ValueError(
+            f"{name} must be a non-empty list of model names."
+        )
+
+    for model_name in value:
+
+        if not isinstance(model_name, str):
+            raise ValueError(
+                f"{name} must contain model names as strings."
+            )
+
+        if model_name not in ML_MODEL_PARAMETER_VALIDATORS:
+            raise ValueError(
+                f"Unsupported experiment model: {model_name}"
+            )
+
+    if len(set(value)) != len(value):
+        raise ValueError(
+            f"{name} must contain unique model names."
+        )
+
+    return tuple(value)
+
+
+# Validate the weighting options selected for experimentation.
+def validate_weighting_options(value):
+
+    name = "machine_learning.experiments.weighting_options"
+
+    if not isinstance(value, (list, tuple)) or not value:
+        raise ValueError(
+            f"{name} must be a non-empty list of booleans."
+        )
+
+    options = tuple(
+        validate_boolean(option, name)
+        for option in value
+    )
+
+    if len(set(options)) != len(options):
+        raise ValueError(
+            f"{name} must contain unique values."
+        )
+
+    return options
+
+
+# Validate the metric used to rank experiment results.
+def validate_ranking_metric(value):
+
+    if (
+        not isinstance(value, str)
+        or value not in ML_RANKING_METRIC_DIRECTIONS
+    ):
+        raise ValueError(
+            "Unsupported experiment ranking metric: "
+            f"{value}. Supported metrics: "
+            f"{tuple(ML_RANKING_METRIC_DIRECTIONS)}"
+        )
+
+    return value
+
+
+# Validate the configuration of an individual experiment scenario.
+def validate_experiment_scenario(scenario_name, value):
+
+    if (
+        not isinstance(scenario_name, str)
+        or not scenario_name.strip()
+        or scenario_name != scenario_name.strip()
+    ):
+        raise ValueError(
+            "Experiment scenario names must be non-empty "
+            "strings without surrounding whitespace."
+        )
+
+    name = (
+        f"machine_learning.experiments.scenarios."
+        f"{scenario_name}"
+    )
+
+    if not isinstance(value, dict):
+        raise ValueError(
+            f"{name} must be a dictionary."
+        )
+
+    expected_keys = {
+        "default_min_impressions",
+        "min_impressions_by_page_type",
+    }
+
+    supplied_keys = set(value)
+
+    missing_keys = expected_keys - supplied_keys
+    unknown_keys = supplied_keys - expected_keys
+
+    if missing_keys:
+        raise ValueError(
+            f"Missing configuration keys for {name}: "
+            f"{sorted(missing_keys)}"
+        )
+
+    if unknown_keys:
+        raise ValueError(
+            f"Unknown configuration keys for {name}: "
+            f"{sorted(unknown_keys, key=str)}"
+        )
+
+    return {
+        "default_min_impressions": validate_positive_integer(
+            value["default_min_impressions"],
+            f"{name}.default_min_impressions",
+        ),
+        "min_impressions_by_page_type": (
+            validate_page_type_thresholds(
+                value["min_impressions_by_page_type"],
+                f"{name}.min_impressions_by_page_type",
+            )
+        ),
+    }
+
+
+# Validate all configured experiment scenarios.
+def validate_experiment_scenarios(value):
+
+    name = "machine_learning.experiments.scenarios"
+
+    if not isinstance(value, dict) or not value:
+        raise ValueError(
+            f"{name} must be a non-empty dictionary."
+        )
+
+    return {
+        scenario_name: validate_experiment_scenario(
+            scenario_name,
+            scenario_config,
+        )
+        for scenario_name, scenario_config in value.items()
+    }
+
+
+# Validate the complete experiment configuration.
+def validate_experiment_config(value):
+
+    name = "machine_learning.experiments"
+
+    if not isinstance(value, dict):
+        raise ValueError(
+            f"{name} must be a dictionary."
+        )
+
+    expected_keys = {
+        "models",
+        "weighting_options",
+        "ranking_metric",
+        "scenarios",
+    }
+
+    supplied_keys = set(value)
+
+    missing_keys = expected_keys - supplied_keys
+    unknown_keys = supplied_keys - expected_keys
+
+    if missing_keys:
+        raise ValueError(
+            f"Missing experiment configuration keys: "
+            f"{sorted(missing_keys)}"
+        )
+
+    if unknown_keys:
+        raise ValueError(
+            f"Unknown experiment configuration keys: "
+            f"{sorted(unknown_keys, key=str)}"
+        )
+
+    return {
+        "models": validate_experiment_models(
+            value["models"]
+        ),
+        "weighting_options": validate_weighting_options(
+            value["weighting_options"]
+        ),
+        "ranking_metric": validate_ranking_metric(
+            value["ranking_metric"]
+        ),
+        "scenarios": validate_experiment_scenarios(
+            value["scenarios"]
+        ),
+    }
+
+
 # ============================================================
 # 3. LOAD AND VALIDATE USER CONFIGURATION
 # ============================================================
@@ -435,4 +642,39 @@ ML_USE_IMPRESSION_WEIGHTS = validate_boolean(
 # Expose validated regression model hyperparameters.
 ML_MODEL_PARAMETERS = validate_model_configurations(
     ML_CONFIG["models"]
+)
+
+
+# ============================================================
+# 5. MACHINE LEARNING EXPERIMENT CONFIGURATION
+# ============================================================
+
+# Load and validate the complete experiment configuration.
+ML_EXPERIMENT_CONFIG = validate_experiment_config(
+    ML_CONFIG["experiments"]
+)
+
+# Expose the selected experiment models.
+ML_EXPERIMENT_MODELS = ML_EXPERIMENT_CONFIG["models"]
+
+# Expose the selected weighting options.
+ML_EXPERIMENT_WEIGHTING_OPTIONS = (
+    ML_EXPERIMENT_CONFIG["weighting_options"]
+)
+
+# Expose the configured experiment scenarios.
+ML_EXPERIMENT_SCENARIOS = (
+    ML_EXPERIMENT_CONFIG["scenarios"]
+)
+
+# Expose the experiment ranking metric.
+ML_EXPERIMENT_RANKING_METRIC = (
+    ML_EXPERIMENT_CONFIG["ranking_metric"]
+)
+
+# Expose the ranking direction for the selected metric.
+ML_EXPERIMENT_RANKING_ASCENDING = (
+    ML_RANKING_METRIC_DIRECTIONS[
+        ML_EXPERIMENT_RANKING_METRIC
+    ] == "ascending"
 )

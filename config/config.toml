@@ -116,3 +116,39 @@ min_samples_leaf = 20
 
 # Disable automatic random validation splitting.
 early_stopping = false
+
+[machine_learning.experiments]
+models = [
+    "linear_regression",
+    "ridge",
+    "random_forest",
+    "hist_gradient_boosting"
+]
+weighting_options = [false, true]
+ranking_metric = "weighted_mae"
+
+
+[machine_learning.experiments.scenarios.A]
+default_min_impressions = 1
+
+[machine_learning.experiments.scenarios.A.min_impressions_by_page_type]
+
+
+[machine_learning.experiments.scenarios.B]
+default_min_impressions = 5
+
+[machine_learning.experiments.scenarios.B.min_impressions_by_page_type]
+article = 20
+category = 5
+product = 1
+other = 5
+
+
+[machine_learning.experiments.scenarios.C]
+default_min_impressions = 100
+
+[machine_learning.experiments.scenarios.C.min_impressions_by_page_type]
+article = 100
+category = 50
+product = 10
+other = 50
