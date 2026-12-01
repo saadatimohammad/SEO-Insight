@@ -1,4 +1,5 @@
 """Small, shared definitions for reporting; independent of SEO calculations."""
+
 from dataclasses import dataclass
 from typing import Optional
 
@@ -7,8 +8,9 @@ from typing import Optional
 class Column:
     key: str
     title: str
-    kind: str = 'text'  # text, url, percent, integer, decimal
+    kind: str = 'text'
     width: Optional[float] = None
+    precision: Optional[int] = None
 
 
 @dataclass(frozen=True)

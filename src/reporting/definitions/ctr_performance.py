@@ -74,6 +74,7 @@ def definition():
             Column(
                 key=k,
                 title=k,
+                precision=3 if k in PERCENT and k != 'ML Impression Coverage' else None,
                 kind=(
                     'url' if k == 'Pages'
                     else 'percent' if k in PERCENT

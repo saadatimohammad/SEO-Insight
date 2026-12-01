@@ -200,7 +200,7 @@ def test_workbook_layout(tmp_path):
         "opportunity_status": "primary",
         "page_type": "article",
         "reference_model": "general",
-        "ml_expected_ctr": 0.035,
+        "ml_expected_ctr": 0.00014401555,
         "ml_covered_actual_ctr": 0.025,
         "ml_impression_coverage": 0.8,
     }])
@@ -253,7 +253,7 @@ def test_workbook_layout(tmp_path):
         'Expected CTR': 5.0,
         'Clicks': 20,
         'CTR': 2.0,
-        'ML Expected CTR': 3.5,
+        'ML Expected CTR': 0.014401555,
         'ML Actual CTR': 2.5,
         'ML Impression Coverage': 80.0,
     }
@@ -267,11 +267,12 @@ def test_workbook_layout(tmp_path):
 
         assert cell.value == pytest.approx(expected)
 
-    # Verify percentage formatting for ML columns.
+    # Verify three-decimal CTR formatting.
     for field in (
+        'CTR',
+        'Expected CTR',
         'ML Expected CTR',
         'ML Actual CTR',
-        'ML Impression Coverage',
     ):
 
         cell = sheet.cell(
@@ -279,6 +280,14 @@ def test_workbook_layout(tmp_path):
             column=headers[field],
         )
 
+        assert cell.number_format == '0.000"%"'
+
+    # Keep coverage columns at one decimal place.
+    for field in (
+        'ML Impression Coverage',
+        'Cumulative Opportunity Coverage',
+    ):
+        cell = sheet.cell(row=2, column=headers[field])
         assert cell.number_format == '0.0"%"'
 
     # Device reports must not contain site-level ML estimates.

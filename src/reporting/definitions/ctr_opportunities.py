@@ -3,6 +3,18 @@
 from src.reporting.schemas import Column, Sheet
 
 
+CTR_FIELDS = {
+    'CTR',
+    'Expected CTR',
+    'ML Expected CTR',
+    'ML Actual CTR',
+    'SEO Benchmark CTR',
+    'Historical Minimum CTR',
+    'Historical Peak CTR',
+    'Best Historical CTR Performance',
+}
+
+
 # Define report columns and their formatting types.
 def columns(*items):
 
@@ -29,6 +41,7 @@ def columns(*items):
             key=name,
             title=name,
             kind=kinds.get(name, 'text'),
+            precision=3 if name in CTR_FIELDS else None,
         )
         for name in items
     )

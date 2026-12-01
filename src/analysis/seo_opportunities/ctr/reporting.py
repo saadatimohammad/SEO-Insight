@@ -81,28 +81,34 @@ def record_values(record):
         'Position': round(float(record['avg_position']), 1),
         'Impressions': int(record['impressions']),
         'Clicks': int(record['clicks']),
-        'CTR': percent(record['CTR']),
-        'Expected CTR': percent(record['expected_ctr']),
+        'CTR': percent(record['CTR'], precision=None),
+        'Expected CTR': percent(record['expected_ctr'], precision=None),
         'ML Expected CTR': percent(
-            record.get('ml_expected_ctr')
+            record.get('ml_expected_ctr'),
+            precision=None,
         ),
         'ML Actual CTR': percent(
-            record.get('ml_covered_actual_ctr')
+            record.get('ml_covered_actual_ctr'),
+            precision=None,
         ),
         'ML Impression Coverage': percent(
             record.get('ml_impression_coverage')
         ),
         'SEO Benchmark CTR': percent(
-            seo_benchmark_ctr(record['avg_position'])
+            seo_benchmark_ctr(record['avg_position']),
+            precision=None,
         ),
         'Historical Minimum CTR': percent(
-            record.get('historical_minimum_ctr')
+            record.get('historical_minimum_ctr'),
+            precision=None,
         ),
         'Historical Peak CTR': percent(
-            record.get('historical_peak_ctr')
+            record.get('historical_peak_ctr'),
+            precision=None,
         ),
         'Best Historical CTR Performance': percent(
-            record.get('best_historical_ctr')
+            record.get('best_historical_ctr'),
+            precision=None,
         ),
         'Potential Extra Clicks': integer(
             record['potential_clicks']
