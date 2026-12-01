@@ -173,7 +173,7 @@ def predict_statistical_ctr(train, evaluation):
         "ctr_opportunities"
     ]["minimum_effective_peers"]
 
-    specialized_types = ("product", "category")
+    specialized_types = ("product", "category", "article")
 
     specialized_history = {
         page_type: history.loc[

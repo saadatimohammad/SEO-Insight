@@ -72,7 +72,7 @@ def analyze_ctr_performance(df, evaluation_days=30, page_type_patterns=None,
         site_rank = current.loc[(current[page] != url) & ((current[pos] - position).abs() <= 2)]
         same_historical = historical.loc[historical['page_type'] == kind]
         benchmark = estimate_expected_ctr(url, position, same_historical, bandwidth)
-        if kind not in ('product', 'category') or not (math.isfinite(benchmark['expected_ctr']) and
+        if kind not in ('product', 'category', 'article') or not (math.isfinite(benchmark['expected_ctr']) and
                 benchmark['benchmark_effective_pages'] >= min_peer_count):
             benchmark = estimate_expected_ctr(url, position, historical, bandwidth)
             model = 'general' if benchmark['benchmark_effective_pages'] >= min_peer_count else 'insufficient'

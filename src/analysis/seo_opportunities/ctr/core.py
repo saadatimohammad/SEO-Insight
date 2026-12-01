@@ -171,7 +171,7 @@ def historical_ctr_columns(training, evaluation_days, min_exposure=10):
 
 # Calculate and rank CTR opportunities using only the selected evaluation window.
 def analyze_ctr_opportunities(df, evaluation_days=30, page_type_patterns=None,
-                              specialized_types=("product", "category"),
+                              specialized_types=("product", "category", "article"),
                               minimum_effective_peers=3.0, minimum_historical_impressions=10,
                               preserve_hash_routes=False, url_policy=None):
     policy = url_policy if url_policy is not None else URLPolicy(preserve_hash_routes=preserve_hash_routes)
