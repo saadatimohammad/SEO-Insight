@@ -303,7 +303,7 @@ def test_default_feature_columns():
 
     columns = get_model_feature_columns()
 
-    assert len(columns) == 5 + 4 * len(ML_HISTORICAL_WINDOWS)
+    assert len(columns) == 6 + 4 * len(ML_HISTORICAL_WINDOWS)
     assert len(columns) == len(set(columns))
 
 
@@ -318,14 +318,15 @@ def test_custom_feature_columns():
         "page_type",
         "month",
         "week_of_year",
-        "historical_impressions_4w",
-        "historical_active_weeks_4w",
-        "historical_ctr_4w",
-        "historical_position_4w",
-        "historical_impressions_12w",
-        "historical_active_weeks_12w",
-        "historical_ctr_12w",
-        "historical_position_12w",
+        "day_of_week",
+        "historical_impressions_4d",
+        "historical_active_days_4d",
+        "historical_ctr_4d",
+        "historical_position_4d",
+        "historical_impressions_12d",
+        "historical_active_days_12d",
+        "historical_ctr_12d",
+        "historical_position_12d",
     ]
 
 
@@ -338,7 +339,7 @@ def test_forbidden_feature_columns():
         "CTR",
         "clicks",
         "landing_page",
-        "week_start",
+        "date",
     }
 
     assert not forbidden_columns.intersection(columns)
@@ -371,7 +372,7 @@ def model_data():
 
     return pd.DataFrame({
         "landing_page": ["/page-a/", "/page-b/"],
-        "week_start": pd.to_datetime([
+        "date": pd.to_datetime([
             "2025-01-06",
             "2025-01-13",
         ]),
@@ -382,10 +383,11 @@ def model_data():
         "page_type": ["article", "product"],
         "month": [1, 1],
         "week_of_year": [2, 3],
-        "historical_impressions_4w": [0.0, 500.0],
-        "historical_active_weeks_4w": [0, 3],
-        "historical_ctr_4w": [float("nan"), 0.15],
-        "historical_position_4w": [float("nan"), 4.0],
+        "day_of_week": [0, 0],
+        "historical_impressions_4d": [0.0, 500.0],
+        "historical_active_days_4d": [0, 3],
+        "historical_ctr_4d": [float("nan"), 0.15],
+        "historical_position_4d": [float("nan"), 4.0],
     }, index=[10, 20])
 
 
@@ -398,7 +400,7 @@ def test_model_dataset_shapes(model_data):
         use_impression_weights=True,
     )
 
-    assert X.shape == (2, 9)
+    assert X.shape == (2, 10)
     assert y.shape == (2,)
     assert weights.shape == (2,)
     assert metadata.shape == (2, 7)
@@ -467,7 +469,7 @@ def test_model_metadata(model_data):
 
     assert metadata.columns.tolist() == [
         "landing_page",
-        "week_start",
+        "date",
         "page_type",
         "impressions",
         "clicks",
@@ -504,14 +506,14 @@ def test_historical_missing_values_preserved(model_data):
         historical_windows=(4,),
     )
 
-    assert pd.isna(X.loc[0, "historical_ctr_4w"])
-    assert pd.isna(X.loc[0, "historical_position_4w"])
+    assert pd.isna(X.loc[0, "historical_ctr_4d"])
+    assert pd.isna(X.loc[0, "historical_position_4d"])
 
-    assert X.loc[0, "historical_impressions_4w"] == 0
-    assert X.loc[0, "historical_active_weeks_4w"] == 0
+    assert X.loc[0, "historical_impressions_4d"] == 0
+    assert X.loc[0, "historical_active_days_4d"] == 0
 
-    assert X.loc[1, "historical_ctr_4w"] == 0.15
-    assert X.loc[1, "historical_position_4w"] == 4.0
+    assert X.loc[1, "historical_ctr_4d"] == 0.15
+    assert X.loc[1, "historical_position_4d"] == 4.0
 
 
 # Verify that model preparation does not modify the input.
@@ -546,7 +548,7 @@ def test_empty_model_dataset(model_data):
 def test_missing_model_columns(model_data):
 
     data = model_data.drop(
-        columns=["historical_ctr_4w"]
+        columns=["historical_ctr_4d"]
     )
 
     with pytest.raises(ValueError, match="Missing required columns"):

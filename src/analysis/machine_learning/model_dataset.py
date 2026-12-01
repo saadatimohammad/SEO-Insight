@@ -78,7 +78,7 @@ def filter_eligible_observations(
     return eligible_data.reset_index(drop=True)
 
 
-# Generate the model feature columns from configured historical windows.
+# Generate the model feature columns from configured daily windows.
 def get_model_feature_columns(
     historical_windows: tuple[int, ...] = ML_HISTORICAL_WINDOWS,
 ) -> list[str]:
@@ -88,23 +88,24 @@ def get_model_feature_columns(
         "historical_windows",
     )
 
-    # Define current-week and temporal features.
+    # Define current-day and calendar-based features.
     feature_columns = [
         "impressions",
         "avg_position",
         "page_type",
         "month",
         "week_of_year",
+        "day_of_week",
     ]
 
-    # Add historical features for every configured window.
-    for weeks in historical_windows:
+    # Add historical features for every configured calendar-day window.
+    for days in historical_windows:
 
-        suffix = f"{weeks}w"
+        suffix = f"{days}d"
 
         feature_columns.extend([
             f"historical_impressions_{suffix}",
-            f"historical_active_weeks_{suffix}",
+            f"historical_active_days_{suffix}",
             f"historical_ctr_{suffix}",
             f"historical_position_{suffix}",
         ])
@@ -140,7 +141,7 @@ def prepare_model_dataset(
 
     metadata_columns = [
         "landing_page",
-        "week_start",
+        "date",
         "page_type",
         "impressions",
         "clicks",
@@ -199,7 +200,7 @@ def prepare_model_dataset(
     # Extract model input features.
     X = data[feature_columns].copy()
 
-    # Extract the observed CTR target.
+    # Extract the observed daily CTR target.
     y = data[target_column].copy()
 
     # Prepare optional impression-based sample weights.

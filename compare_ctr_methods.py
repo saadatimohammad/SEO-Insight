@@ -1,3 +1,4 @@
+
 import argparse
 import logging
 import math
@@ -8,6 +9,7 @@ import pandas as pd
 
 from config.settings import (
     CONFIG,
+    DATASETS,
     ML_HISTORICAL_WINDOWS,
     ML_EXPERIMENT_CONFIG,
 )
@@ -15,7 +17,7 @@ from config.settings import (
 from src.data.schemas import col
 
 from src.analysis.machine_learning.data_preparation import (
-    prepare_weekly_data,
+    prepare_daily_data,
 )
 
 from src.analysis.machine_learning.feature_engineering import (
@@ -55,8 +57,9 @@ logging.basicConfig(
 
 # Parse the requested evaluation dataset.
 def parse_arguments():
+
     parser = argparse.ArgumentParser(
-        description="Compare CTR estimation methods."
+        description="Compare daily CTR estimation methods."
     )
 
     parser.add_argument(
@@ -69,25 +72,30 @@ def parse_arguments():
     return parser.parse_args()
 
 
-# Load data and prepare chronological datasets.
+# Load daily data and prepare chronological datasets.
 def prepare_data(dataset):
-    df = pd.read_csv("data/processed/pages_clean.csv")
+
+    df = pd.read_csv(
+        DATASETS["pages"]["cleaned_path"]
+    )
 
     patterns = CONFIG["ctr_opportunities"]["page_type_patterns"]
 
-    weekly = prepare_weekly_data(df, patterns)
+    daily = prepare_daily_data(df, patterns)
 
     features = create_features(
-        weekly,
+        daily,
         ML_HISTORICAL_WINDOWS,
     )
 
     train, validation, test = split_temporal_data(features)
 
     if dataset == "validation":
+
         evaluation = validation.copy()
 
     elif dataset == "test":
+
         train = pd.concat(
             [train, validation],
             ignore_index=True,
@@ -96,6 +104,7 @@ def prepare_data(dataset):
         evaluation = test.copy()
 
     else:
+
         raise ValueError(f"Unsupported dataset: {dataset}")
 
     evaluation = filter_eligible_observations(
@@ -107,8 +116,9 @@ def prepare_data(dataset):
     return train, evaluation
 
 
-# Estimate CTR using the previous 12 weeks of page history.
+# Estimate CTR using the previous 84 calendar days of page history.
 def predict_historical_ctr(train, evaluation):
+
     grouped = train.groupby("page_type")[
         ["clicks", "impressions"]
     ].sum()
@@ -129,7 +139,7 @@ def predict_historical_ctr(train, evaluation):
     )
 
     predictions = (
-        evaluation["historical_ctr_12w"]
+        evaluation["historical_ctr_84d"]
         .fillna(fallback)
         .to_numpy(dtype=float)
     )
@@ -139,6 +149,7 @@ def predict_historical_ctr(train, evaluation):
 
 # Aggregate training observations into historical page records.
 def prepare_statistical_history(train):
+
     patterns = CONFIG["ctr_opportunities"]["page_type_patterns"]
 
     history = train.rename(
@@ -161,8 +172,9 @@ def prepare_statistical_history(train):
     return history
 
 
-# Estimate CTR using the existing statistical peer model.
+# Estimate daily CTR using the existing statistical peer model.
 def predict_statistical_ctr(train, evaluation):
+
     history = prepare_statistical_history(train)
 
     bandwidth = estimate_bandwidth(
@@ -173,7 +185,11 @@ def predict_statistical_ctr(train, evaluation):
         "ctr_opportunities"
     ]["minimum_effective_peers"]
 
-    specialized_types = ("product", "category", "article")
+    specialized_types = (
+        "product",
+        "category",
+        "article",
+    )
 
     specialized_history = {
         page_type: history.loc[
@@ -185,6 +201,7 @@ def predict_statistical_ctr(train, evaluation):
     predictions = []
 
     for row in evaluation.itertuples(index=False):
+
         benchmark = estimate_expected_ctr(
             row.landing_page,
             row.avg_position,
@@ -193,6 +210,7 @@ def predict_statistical_ctr(train, evaluation):
         )
 
         if row.page_type in specialized_types:
+
             specialized = estimate_expected_ctr(
                 row.landing_page,
                 row.avg_position,
@@ -207,6 +225,7 @@ def predict_statistical_ctr(train, evaluation):
                     specialized["benchmark_ctr_low"]
                 )
             ):
+
                 benchmark = specialized
 
         predictions.append(
@@ -216,8 +235,9 @@ def predict_statistical_ctr(train, evaluation):
     return np.asarray(predictions, dtype=float)
 
 
-# Train and evaluate the selected Random Forest configuration.
-def predict_random_forest(train, evaluation):
+# Train and evaluate the selected HistGradientBoosting configuration.
+def predict_hist_gradient_boosting(train, evaluation):
+
     scenario = ML_EXPERIMENT_CONFIG["scenarios"]["B"]
 
     eligible_train = filter_eligible_observations(
@@ -231,7 +251,7 @@ def predict_random_forest(train, evaluation):
     )
 
     logging.info(
-        "Random Forest eligible training observations: %s",
+        "HistGradientBoosting eligible training observations: %s",
         len(eligible_train),
     )
 
@@ -248,7 +268,7 @@ def predict_random_forest(train, evaluation):
     )
 
     model, duration = train_model(
-        model_name="random_forest",
+        model_name="hist_gradient_boosting",
         X_train=X_train,
         y_train=y_train,
         sample_weights=None,
@@ -256,7 +276,7 @@ def predict_random_forest(train, evaluation):
     )
 
     logging.info(
-        "Random Forest training completed in %.3f seconds.",
+        "HistGradientBoosting training completed in %.3f seconds.",
         duration,
     )
 
@@ -266,8 +286,9 @@ def predict_random_forest(train, evaluation):
     )
 
 
-# Compare all methods on identical evaluation observations.
+# Compare all methods on identical daily evaluation observations.
 def compare_methods(dataset):
+
     train, evaluation = prepare_data(dataset)
 
     logging.info(
@@ -299,9 +320,9 @@ def compare_methods(dataset):
         evaluation,
     )
 
-    logging.info("Evaluating Random Forest.")
+    logging.info("Evaluating HistGradientBoosting.")
 
-    ml_predictions = predict_random_forest(
+    ml_predictions = predict_hist_gradient_boosting(
         train,
         evaluation,
     )
@@ -309,7 +330,7 @@ def compare_methods(dataset):
     predictions = {
         "Historical CTR": historical_predictions,
         "Statistical Model": statistical_predictions,
-        "Random Forest": ml_predictions,
+        "HistGradientBoosting": ml_predictions,
     }
 
     actual = evaluation["CTR"].to_numpy(dtype=float)
@@ -328,6 +349,7 @@ def compare_methods(dataset):
     coverage_results = []
 
     for method, values in predictions.items():
+
         valid_mask = np.isfinite(values)
 
         common_mask &= valid_mask
@@ -347,6 +369,7 @@ def compare_methods(dataset):
         })
 
     if not common_mask.any():
+
         raise ValueError(
             "No common valid predictions are available."
         )
@@ -355,6 +378,7 @@ def compare_methods(dataset):
     page_type_results = []
 
     for method, values in predictions.items():
+
         metrics = calculate_metrics(
             actual[common_mask],
             values[common_mask],
@@ -391,13 +415,20 @@ def compare_methods(dataset):
     )
 
     print("\nPREDICTION COVERAGE")
+
     print(coverage.to_string(index=False))
 
     print(f"\nCOMMON {dataset.upper()} DATA")
+
     print("Observations:", int(common_mask.sum()))
-    print("Impressions:", int(impressions[common_mask].sum()))
+
+    print(
+        "Impressions:",
+        int(impressions[common_mask].sum()),
+    )
 
     print("\nOVERALL COMPARISON")
+
     print(
         overall[
             [
@@ -416,6 +447,7 @@ def compare_methods(dataset):
     )
 
     print("\nPAGE TYPE COMPARISON")
+
     print(
         by_page_type[
             [
@@ -437,17 +469,20 @@ def compare_methods(dataset):
     )
 
     coverage.to_csv(
-        output_directory / f"ctr_method_{dataset}_coverage.csv",
+        output_directory
+        / f"ctr_daily_method_{dataset}_coverage.csv",
         index=False,
     )
 
     overall.to_csv(
-        output_directory / f"ctr_method_{dataset}_comparison.csv",
+        output_directory
+        / f"ctr_daily_method_{dataset}_comparison.csv",
         index=False,
     )
 
     by_page_type.to_csv(
-        output_directory / f"ctr_method_{dataset}_page_type_comparison.csv",
+        output_directory
+        / f"ctr_daily_method_{dataset}_page_type_comparison.csv",
         index=False,
     )
 
@@ -458,6 +493,7 @@ def compare_methods(dataset):
 
 
 if __name__ == "__main__":
+
     args = parse_arguments()
 
     compare_methods(args.dataset)

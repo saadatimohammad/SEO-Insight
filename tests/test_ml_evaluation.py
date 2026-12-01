@@ -76,16 +76,17 @@ def model_data():
         ],
         "month": [1, 1, 2, 2],
         "week_of_year": [1, 2, 5, 6],
-        "historical_impressions_4w": [
+        "day_of_week": [0, 1, 2, 3],
+        "historical_impressions_4d": [
             0, 100, 200, 300
         ],
-        "historical_active_weeks_4w": [
+        "historical_active_days_4d": [
             0, 1, 2, 3
         ],
-        "historical_ctr_4w": [
+        "historical_ctr_4d": [
             np.nan, 0.15, 0.10, 0.08
         ],
-        "historical_position_4w": [
+        "historical_position_4d": [
             np.nan, 3, 5, 7
         ],
     })

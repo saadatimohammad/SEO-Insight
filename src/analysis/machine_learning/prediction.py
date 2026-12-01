@@ -1,3 +1,4 @@
+
 import numpy as np
 import pandas as pd
 
@@ -7,7 +8,7 @@ from config.settings import (
 )
 
 from src.analysis.machine_learning.data_preparation import (
-    prepare_weekly_data,
+    prepare_daily_data,
 )
 
 from src.analysis.machine_learning.feature_engineering import (
@@ -28,21 +29,49 @@ from src.analysis.machine_learning.evaluation import (
 )
 
 
-# Train the selected model and estimate CTR for complete evaluation weeks.
-def predict_weekly_ctr(
+# Train the selected model and estimate CTR for all evaluation days.
+def predict_daily_ctr(
     df: pd.DataFrame,
     evaluation_start,
     evaluation_end,
     page_type_patterns: dict[str, list[str]],
 ) -> pd.DataFrame:
 
-    evaluation_start = pd.Timestamp(evaluation_start).normalize()
-    evaluation_end = pd.Timestamp(evaluation_end).normalize()
+    evaluation_start = pd.Timestamp(
+        evaluation_start
+    ).normalize()
+
+    evaluation_end = pd.Timestamp(
+        evaluation_end
+    ).normalize()
+
+    if (
+        pd.isna(evaluation_start)
+        or pd.isna(evaluation_end)
+    ):
+        raise ValueError(
+            "Evaluation dates must not be missing."
+        )
 
     if evaluation_start > evaluation_end:
         raise ValueError(
             "Evaluation start must not be after evaluation end."
         )
+
+    result_columns = [
+        "landing_page",
+        "date",
+        "page_type",
+        "impressions",
+        "clicks",
+        "avg_position",
+        "CTR",
+        "historical_ctr_84d",
+        "ml_expected_ctr",
+        "ml_expected_clicks",
+        "ml_ctr_gap",
+        "ml_estimated_click_gap",
+    ]
 
     data = df.copy()
 
@@ -51,51 +80,51 @@ def predict_weekly_ctr(
         errors="raise",
     ).dt.normalize()
 
+    if data["date"].isna().any():
+        raise ValueError(
+            "Observation dates must not be missing."
+        )
+
+    # Exclude observations after the evaluation period.
     data = data.loc[
         data["date"] <= evaluation_end
     ].copy()
 
-    weekly_data = prepare_weekly_data(
+    if data.empty:
+        return pd.DataFrame(columns=result_columns)
+
+    # Prepare daily observations without removing partial weeks.
+    daily_data = prepare_daily_data(
         data,
         page_type_patterns,
     )
 
+    if daily_data.empty:
+        return pd.DataFrame(columns=result_columns)
+
+    # Calculate historical features using preceding observations.
     features = create_features(
-        weekly_data,
+        daily_data,
         ML_HISTORICAL_WINDOWS,
     )
 
-    week_end = (
-        features["week_start"]
-        + pd.Timedelta(days=6)
-    )
-
+    # Use only observations preceding the evaluation period for training.
     training_data = features.loc[
-        week_end < evaluation_start
+        features["date"] < evaluation_start
     ].copy()
 
+    # Preserve all available observations within the evaluation period.
     evaluation_data = features.loc[
-        (features["week_start"] >= evaluation_start)
-        & (week_end <= evaluation_end)
+        features["date"].between(
+            evaluation_start,
+            evaluation_end,
+        )
     ].copy()
 
     if evaluation_data.empty:
-        return pd.DataFrame(columns=[
-            "landing_page",
-            "week_start",
-            "week_end",
-            "page_type",
-            "impressions",
-            "clicks",
-            "avg_position",
-            "CTR",
-            "historical_ctr_12w",
-            "ml_expected_ctr",
-            "ml_expected_clicks",
-            "ml_ctr_gap",
-            "ml_estimated_click_gap",
-        ])
+        return pd.DataFrame(columns=result_columns)
 
+    # Apply the selected training eligibility scenario.
     scenario = ML_EXPERIMENT_SCENARIOS["B"]
 
     training_data = filter_eligible_observations(
@@ -113,21 +142,27 @@ def predict_weekly_ctr(
             "No eligible historical observations for ML training."
         )
 
+    # Prepare the training dataset without impression weighting.
     X_train, y_train, _, _ = prepare_model_dataset(
         training_data,
+        historical_windows=ML_HISTORICAL_WINDOWS,
         use_impression_weights=False,
     )
 
+    # Prepare all evaluation observations.
     X_evaluation, _, _, _ = prepare_model_dataset(
         evaluation_data,
+        historical_windows=ML_HISTORICAL_WINDOWS,
         use_impression_weights=False,
     )
 
+    # Train the selected daily regression model.
     model, training_duration = train_model(
-        model_name="random_forest",
+        model_name="hist_gradient_boosting",
         X_train=X_train,
         y_train=y_train,
         sample_weights=None,
+        historical_windows=ML_HISTORICAL_WINDOWS,
     )
 
     predictions = generate_predictions(
@@ -135,6 +170,7 @@ def predict_weekly_ctr(
         X_evaluation,
     )
 
+    # Restrict predicted CTR to its valid numerical range.
     predictions = np.clip(
         predictions,
         0.0,
@@ -143,19 +179,14 @@ def predict_weekly_ctr(
 
     result = evaluation_data[[
         "landing_page",
-        "week_start",
+        "date",
         "page_type",
         "impressions",
         "clicks",
         "avg_position",
         "CTR",
-        "historical_ctr_12w",
+        "historical_ctr_84d",
     ]].copy()
-
-    result["week_end"] = (
-        result["week_start"]
-        + pd.Timedelta(days=6)
-    )
 
     result["ml_expected_ctr"] = predictions
 
@@ -175,9 +206,10 @@ def predict_weekly_ctr(
     )
 
     result = result.sort_values(
-        ["landing_page", "week_start"]
+        ["landing_page", "date"]
     ).reset_index(drop=True)
 
+    # Store model training and evaluation metadata.
     result.attrs["training_observations"] = len(
         training_data
     )
@@ -197,9 +229,9 @@ def predict_weekly_ctr(
     return result
 
 
-# Aggregate weekly predictions into page-level CTR estimates.
+# Aggregate daily predictions into page-level CTR estimates.
 def aggregate_page_predictions(
-    weekly_predictions: pd.DataFrame,
+    daily_predictions: pd.DataFrame,
     evaluation_pages: pd.DataFrame,
 ) -> pd.DataFrame:
 
@@ -227,14 +259,15 @@ def aggregate_page_predictions(
         "impressions": "evaluation_impressions",
     })
 
+    # Aggregate daily exposure, actual clicks, and expected clicks.
     predictions = (
-        weekly_predictions
+        daily_predictions
         .groupby("landing_page", as_index=False)
         .agg(
             ml_covered_impressions=("impressions", "sum"),
             ml_covered_clicks=("clicks", "sum"),
             ml_expected_clicks=("ml_expected_clicks", "sum"),
-            ml_covered_weeks=("week_start", "nunique"),
+            ml_covered_days=("date", "nunique"),
         )
     )
 
@@ -248,7 +281,7 @@ def aggregate_page_predictions(
     for column in [
         "ml_covered_impressions",
         "ml_covered_clicks",
-        "ml_covered_weeks",
+        "ml_covered_days",
     ]:
         result[column] = (
             result[column].fillna(0).astype(int)
@@ -266,6 +299,7 @@ def aggregate_page_predictions(
         )
     )
 
+    # Calculate impression-weighted expected CTR for each page.
     result["ml_expected_ctr"] = (
         result["ml_expected_clicks"]
         / covered_impressions
@@ -293,13 +327,13 @@ def aggregate_page_predictions(
         result["ml_covered_impressions"] > 0
     )
 
-    # Compare actual and estimated CTR over identical covered observations.
+    # Compare actual and estimated CTR over identical observations.
     result["ml_ctr_difference"] = (
         result["ml_covered_actual_ctr"]
         - result["ml_expected_ctr"]
     ).where(has_coverage)
 
-    # Calculate the signed click gap only over covered observations.
+    # Calculate the signed click gap over covered observations.
     result["ml_estimated_click_gap"] = (
         result["ml_expected_clicks"]
         - result["ml_covered_clicks"]

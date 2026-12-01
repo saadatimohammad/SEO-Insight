@@ -33,16 +33,17 @@ def training_data():
         ],
         "month": [1, 1, 2, 2, 3, 3],
         "week_of_year": [1, 2, 5, 6, 9, 10],
-        "historical_impressions_4w": [
+        "day_of_week": [0, 1, 2, 3, 4, 5],
+        "historical_impressions_4d": [
             0, 100, 200, 300, 400, 500
         ],
-        "historical_active_weeks_4w": [
+        "historical_active_days_4d": [
             0, 1, 2, 3, 4, 4
         ],
-        "historical_ctr_4w": [
+        "historical_ctr_4d": [
             np.nan, 0.15, 0.10, 0.08, 0.05, 0.03
         ],
-        "historical_position_4w": [
+        "historical_position_4d": [
             np.nan, 3, 5, 7, 9, 11
         ],
     })
@@ -115,14 +116,20 @@ def test_train_all_models(
     assert np.isfinite(predictions).all()
 
 
-# Verify that sample weights affect model fitting.
+# Verify that sample weights are passed through the training function.
 def test_sample_weights_affect_training(training_data):
 
     X, y, weights = training_data
 
+    # Use constant features to isolate the effect of weighting.
+    constant_X = pd.concat(
+        [X.iloc[[0]]] * len(X),
+        ignore_index=True,
+    )
+
     weighted_model, _ = train_model(
         "linear_regression",
-        X,
+        constant_X,
         y,
         sample_weights=weights,
         historical_windows=(4,),
@@ -131,27 +138,10 @@ def test_sample_weights_affect_training(training_data):
 
     unweighted_model, _ = train_model(
         "linear_regression",
-        X,
+        constant_X,
         y,
         historical_windows=(4,),
         model_params={"fit_intercept": True},
-    )
-
-    # Use a constant-feature dataset to isolate weighting.
-    constant_X = pd.concat(
-        [X.iloc[[0]]] * len(X),
-        ignore_index=True,
-    )
-
-    weighted_model.fit(
-        constant_X,
-        y,
-        regressor__sample_weight=weights,
-    )
-
-    unweighted_model.fit(
-        constant_X,
-        y,
     )
 
     weighted_predictions = weighted_model.predict(

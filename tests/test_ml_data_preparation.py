@@ -3,9 +3,7 @@ import pandas as pd
 import pytest
 
 from src.analysis.machine_learning.data_preparation import (
-    aggregate_weekly_data,
-    remove_incomplete_weeks,
-    prepare_weekly_data,
+    prepare_daily_data,
 )
 
 
@@ -20,98 +18,131 @@ def page_type_patterns():
     }
 
 
-# Verify weekly aggregation and weighted metric calculations.
-def test_weekly_aggregation(page_type_patterns):
+# Create reusable daily sample data.
+@pytest.fixture
+def daily_data():
 
-    df = pd.DataFrame({
+    return pd.DataFrame({
         "landing_page": [
             "https://example.com/blog/1",
             "https://example.com/blog/1",
         ],
-        "date": ["2026-06-01", "2026-06-02"],
+        "date": ["2026-06-03", "2026-06-04"],
         "impressions": [100, 300],
         "clicks": [5, 3],
         "avg_position": [3.0, 7.0],
     })
 
-    result = aggregate_weekly_data(df, page_type_patterns)
 
-    assert len(result) == 1
-    assert result.iloc[0]["impressions"] == 400
-    assert result.iloc[0]["clicks"] == 8
-    assert result.iloc[0]["CTR"] == pytest.approx(0.02)
-    assert result.iloc[0]["avg_position"] == pytest.approx(6.0)
-    assert result.iloc[0]["page_type"] == "article"
+# Verify that daily observations are not aggregated.
+def test_daily_observations_preserved(
+    daily_data,
+    page_type_patterns,
+):
 
-
-# Verify that different weeks remain separate.
-def test_week_separation(page_type_patterns):
-
-    df = pd.DataFrame({
-        "landing_page": [
-            "https://example.com/item/1",
-            "https://example.com/item/1",
-        ],
-        "date": ["2026-06-07", "2026-06-08"],
-        "impressions": [100, 200],
-        "clicks": [5, 10],
-        "avg_position": [3.0, 4.0],
-    })
-
-    result = aggregate_weekly_data(df, page_type_patterns)
+    result = prepare_daily_data(
+        daily_data,
+        page_type_patterns,
+    )
 
     assert len(result) == 2
-    assert result["week_start"].nunique() == 2
+    assert result["date"].nunique() == 2
+    assert result["impressions"].tolist() == [100, 300]
+    assert result["clicks"].tolist() == [5, 3]
+    assert result["CTR"].tolist() == pytest.approx(
+        [0.05, 0.01]
+    )
+    assert result["avg_position"].tolist() == [3.0, 7.0]
 
 
 # Verify that different pages remain separate.
-def test_page_separation(page_type_patterns):
+def test_page_separation(
+    daily_data,
+    page_type_patterns,
+):
 
-    df = pd.DataFrame({
-        "landing_page": [
-            "https://example.com/blog/1",
-            "https://example.com/item/1",
-        ],
-        "date": ["2026-06-01", "2026-06-01"],
-        "impressions": [100, 200],
-        "clicks": [5, 10],
-        "avg_position": [3.0, 4.0],
-    })
+    daily_data["landing_page"] = [
+        "https://example.com/blog/1",
+        "https://example.com/item/1",
+    ]
 
-    result = aggregate_weekly_data(df, page_type_patterns)
+    daily_data["date"] = "2026-06-03"
+
+    result = prepare_daily_data(
+        daily_data,
+        page_type_patterns,
+    )
 
     assert len(result) == 2
+    assert result["date"].nunique() == 1
     assert set(result["page_type"]) == {
         "article",
         "product",
     }
 
 
-# Verify that missing required columns raise an error.
-def test_missing_required_columns(page_type_patterns):
+# Verify that all required columns are validated.
+@pytest.mark.parametrize(
+    "column",
+    [
+        "landing_page",
+        "date",
+        "impressions",
+        "clicks",
+        "avg_position",
+    ],
+)
+def test_missing_required_columns(
+    daily_data,
+    page_type_patterns,
+    column,
+):
 
-    df = pd.DataFrame({
-        "landing_page": ["https://example.com/blog/1"]
-    })
+    data = daily_data.drop(columns=[column])
 
-    with pytest.raises(ValueError, match="Missing required columns"):
-        aggregate_weekly_data(df, page_type_patterns)
+    with pytest.raises(
+        ValueError,
+        match="Missing required columns",
+    ):
+        prepare_daily_data(
+            data,
+            page_type_patterns,
+        )
 
 
 # Verify that observations with zero impressions are excluded.
-def test_zero_impressions(page_type_patterns):
+def test_zero_impressions(
+    daily_data,
+    page_type_patterns,
+):
 
-    df = pd.DataFrame({
-        "landing_page": ["https://example.com/blog/1"],
-        "date": ["2026-06-01"],
-        "impressions": [0],
-        "clicks": [0],
-        "avg_position": [3.0],
-    })
+    daily_data.loc[0, "impressions"] = 0
+    daily_data.loc[0, "clicks"] = 0
 
-    result = aggregate_weekly_data(df, page_type_patterns)
+    result = prepare_daily_data(
+        daily_data,
+        page_type_patterns,
+    )
 
-    assert result.empty
+    assert len(result) == 1
+    assert result.iloc[0]["impressions"] == 300
+
+
+# Verify that zero-click observations remain available.
+def test_zero_clicks(
+    daily_data,
+    page_type_patterns,
+):
+
+    daily_data.loc[0, "clicks"] = 0
+
+    result = prepare_daily_data(
+        daily_data,
+        page_type_patterns,
+    )
+
+    assert len(result) == 2
+    assert result.iloc[0]["CTR"] == 0
 
 
 # Verify that configured page type patterns are applied.
@@ -126,113 +157,129 @@ def test_zero_impressions(page_type_patterns):
     ],
 )
 def test_page_type_classification(
+    daily_data,
     page_type_patterns,
     url,
     expected_type,
 ):
 
-    df = pd.DataFrame({
-        "landing_page": [url],
-        "date": ["2026-06-01"],
-        "impressions": [100],
-        "clicks": [5],
-        "avg_position": [3.0],
-    })
+    daily_data["landing_page"] = url
 
-    result = aggregate_weekly_data(df, page_type_patterns)
+    result = prepare_daily_data(
+        daily_data,
+        page_type_patterns,
+    )
 
-    assert result.iloc[0]["page_type"] == expected_type
+    assert (
+        result["page_type"] == expected_type
+    ).all()
 
 
 # Verify that custom page type patterns are supported.
-def test_custom_page_type_patterns():
+def test_custom_page_type_patterns(daily_data):
 
-    df = pd.DataFrame({
-        "landing_page": ["https://example.com/news/1"],
-        "date": ["2026-06-01"],
-        "impressions": [100],
-        "clicks": [5],
-        "avg_position": [3.0],
-    })
+    daily_data["landing_page"] = (
+        "https://example.com/news/1"
+    )
 
-    result = aggregate_weekly_data(
-        df,
+    result = prepare_daily_data(
+        daily_data,
         page_type_patterns={"news": ["/news/"]},
     )
 
-    assert result.iloc[0]["page_type"] == "news"
+    assert (result["page_type"] == "news").all()
 
 
 # Verify that empty page type patterns are rejected.
-def test_empty_page_type_patterns():
+def test_empty_page_type_patterns(daily_data):
 
-    df = pd.DataFrame({
-        "landing_page": ["https://example.com/blog/1"],
-        "date": ["2026-06-01"],
-        "impressions": [100],
-        "clicks": [5],
-        "avg_position": [3.0],
-    })
-
-    with pytest.raises(ValueError, match="Page type patterns"):
-        aggregate_weekly_data(df, page_type_patterns={})
+    with pytest.raises(
+        ValueError,
+        match="Page type patterns",
+    ):
+        prepare_daily_data(
+            daily_data,
+            page_type_patterns={},
+        )
 
 
-# Verify that incomplete weeks at dataset boundaries are removed.
+# Verify that incomplete calendar weeks are preserved.
 @pytest.mark.parametrize(
-    "start, end, expected_start, expected_end",
+    "start, end",
     [
-        ("2026-06-03", "2026-06-14", "2026-06-08", "2026-06-14"),
-        ("2026-06-01", "2026-06-10", "2026-06-01", "2026-06-07"),
-        ("2026-06-03", "2026-06-17", "2026-06-08", "2026-06-14"),
-        ("2026-06-01", "2026-06-14", "2026-06-01", "2026-06-14"),
+        ("2026-06-03", "2026-06-14"),
+        ("2026-06-01", "2026-06-10"),
+        ("2026-06-03", "2026-06-17"),
+        ("2026-06-01", "2026-06-14"),
+        ("2026-06-03", "2026-06-05"),
+        ("2026-06-03", "2026-06-03"),
     ],
 )
-def test_remove_incomplete_week_boundaries(
+def test_all_calendar_days_preserved(
+    page_type_patterns,
     start,
     end,
-    expected_start,
-    expected_end,
 ):
 
-    df = pd.DataFrame({
-        "date": pd.date_range(start, end)
+    dates = pd.date_range(start, end)
+
+    data = pd.DataFrame({
+        "landing_page": "https://example.com/blog/1",
+        "date": dates,
+        "impressions": 100,
+        "clicks": 5,
+        "avg_position": 3.0,
     })
 
-    result = remove_incomplete_weeks(df)
+    result = prepare_daily_data(
+        data,
+        page_type_patterns,
+    )
 
-    expected = pd.DataFrame({
-        "date": pd.date_range(expected_start, expected_end)
-    })
+    assert len(result) == len(dates)
+    assert result["date"].tolist() == dates.tolist()
+    assert result["impressions"].sum() == 100 * len(dates)
+    assert result["clicks"].sum() == 5 * len(dates)
 
-    pd.testing.assert_frame_equal(result, expected)
 
+# Verify that missing calendar days are not artificially generated.
+def test_missing_calendar_days(
+    daily_data,
+    page_type_patterns,
+):
 
-# Verify that a range without a complete week returns no rows.
-def test_no_complete_weeks():
+    daily_data["date"] = [
+        "2026-06-03",
+        "2026-06-15",
+    ]
 
-    df = pd.DataFrame({
-        "date": pd.date_range("2026-06-03", "2026-06-05")
-    })
+    result = prepare_daily_data(
+        daily_data,
+        page_type_patterns,
+    )
 
-    assert remove_incomplete_weeks(df).empty
+    assert len(result) == 2
+
+    assert result["date"].tolist() == [
+        pd.Timestamp("2026-06-03"),
+        pd.Timestamp("2026-06-15"),
+    ]
 
 
 # Verify that empty input is handled safely.
-def test_remove_incomplete_weeks_empty_input():
+def test_empty_input(
+    daily_data,
+    page_type_patterns,
+):
 
-    df = pd.DataFrame({"date": []})
+    result = prepare_daily_data(
+        daily_data.iloc[0:0],
+        page_type_patterns,
+    )
 
-    assert remove_incomplete_weeks(df).empty
-
-
-# Verify that a missing date column raises an error.
-def test_remove_incomplete_weeks_missing_date():
-
-    with pytest.raises(ValueError, match="Missing required column: date"):
-        remove_incomplete_weeks(
-            pd.DataFrame({"clicks": [1]})
-        )
+    assert result.empty
+    assert "CTR" in result.columns
+    assert "page_type" in result.columns
 
 
 # Verify that invalid dates are rejected.
@@ -240,103 +287,172 @@ def test_remove_incomplete_weeks_missing_date():
     "invalid_date",
     [None, "not-a-date"],
 )
-def test_remove_incomplete_weeks_invalid_date(invalid_date):
+def test_invalid_dates(
+    daily_data,
+    page_type_patterns,
+    invalid_date,
+):
 
-    df = pd.DataFrame({
-        "date": [invalid_date]
-    })
+    daily_data.loc[0, "date"] = invalid_date
 
     with pytest.raises(ValueError):
-        remove_incomplete_weeks(df)
+        prepare_daily_data(
+            daily_data,
+            page_type_patterns,
+        )
 
 
-# Verify that incomplete weeks are removed before aggregation.
-def test_prepare_weekly_data_removes_incomplete_weeks(
+# Verify that timestamps are normalized to calendar dates.
+def test_date_normalization(
+    daily_data,
     page_type_patterns,
 ):
 
-    dates = pd.date_range(
-        "2026-06-03",
-        "2026-06-17",
-    )
+    daily_data["date"] = [
+        "2026-06-03 14:30:00",
+        "2026-06-04 09:15:00",
+    ]
 
-    df = pd.DataFrame({
-        "landing_page": "https://example.com/blog/1",
-        "date": dates,
-        "impressions": 100,
-        "clicks": 5,
-        "avg_position": 3.0,
-    })
-
-    result = prepare_weekly_data(
-        df,
+    result = prepare_daily_data(
+        daily_data,
         page_type_patterns,
     )
 
-    assert len(result) == 1
-    assert result.iloc[0]["week_start"] == pd.Timestamp(
-        "2026-06-08"
-    )
-    assert result.iloc[0]["impressions"] == 700
-    assert result.iloc[0]["clicks"] == 35
-    assert result.iloc[0]["CTR"] == pytest.approx(0.05)
-    assert result.iloc[0]["avg_position"] == pytest.approx(3.0)
-    assert result.iloc[0]["page_type"] == "article"
-
-
-# Verify that complete weeks are preserved during preparation.
-def test_prepare_weekly_data_preserves_complete_weeks(
-    page_type_patterns,
-):
-
-    dates = pd.date_range(
-        "2026-06-01",
-        "2026-06-14",
-    )
-
-    df = pd.DataFrame({
-        "landing_page": "https://example.com/item/1",
-        "date": dates,
-        "impressions": 100,
-        "clicks": 5,
-        "avg_position": 4.0,
-    })
-
-    result = prepare_weekly_data(
-        df,
-        page_type_patterns,
-    )
-
-    assert len(result) == 2
-    assert result["impressions"].sum() == 1400
-    assert result["clicks"].sum() == 70
-    assert result["week_start"].tolist() == [
-        pd.Timestamp("2026-06-01"),
-        pd.Timestamp("2026-06-08"),
+    assert result["date"].tolist() == [
+        pd.Timestamp("2026-06-03"),
+        pd.Timestamp("2026-06-04"),
     ]
 
 
-# Verify that preparation handles ranges without complete weeks.
-def test_prepare_weekly_data_without_complete_weeks(
+# Verify that duplicate page-day observations are rejected.
+def test_duplicate_observations(
+    daily_data,
     page_type_patterns,
 ):
 
-    dates = pd.date_range(
-        "2026-06-03",
-        "2026-06-05",
+    duplicated = pd.concat(
+        [daily_data, daily_data],
+        ignore_index=True,
     )
 
-    df = pd.DataFrame({
-        "landing_page": "https://example.com/blog/1",
-        "date": dates,
-        "impressions": 100,
-        "clicks": 5,
-        "avg_position": 3.0,
-    })
+    with pytest.raises(
+        ValueError,
+        match="Duplicate page-day",
+    ):
+        prepare_daily_data(
+            duplicated,
+            page_type_patterns,
+        )
 
-    result = prepare_weekly_data(
-        df,
+
+# Verify that duplicate dates are detected after normalization.
+def test_duplicate_normalized_dates(
+    daily_data,
+    page_type_patterns,
+):
+
+    daily_data["date"] = [
+        "2026-06-03 09:00:00",
+        "2026-06-03 15:00:00",
+    ]
+
+    with pytest.raises(
+        ValueError,
+        match="Duplicate page-day",
+    ):
+        prepare_daily_data(
+            daily_data,
+            page_type_patterns,
+        )
+
+
+# Verify that invalid numerical metrics are rejected.
+@pytest.mark.parametrize(
+    "column, value",
+    [
+        ("impressions", -1),
+        ("clicks", -1),
+        ("clicks", 101),
+        ("avg_position", 0.5),
+        ("impressions", float("nan")),
+        ("clicks", float("nan")),
+        ("avg_position", float("nan")),
+        ("impressions", float("inf")),
+        ("clicks", float("inf")),
+        ("avg_position", float("-inf")),
+        ("impressions", "invalid"),
+        ("clicks", "invalid"),
+        ("avg_position", "invalid"),
+    ],
+)
+def test_invalid_metrics(
+    daily_data,
+    page_type_patterns,
+    column,
+    value,
+):
+
+    daily_data[column] = [
+        value,
+        daily_data.iloc[1][column],
+    ]
+
+    with pytest.raises(ValueError):
+        prepare_daily_data(
+            daily_data,
+            page_type_patterns,
+        )
+
+
+# Verify that CTR is recalculated from clicks and impressions.
+def test_ctr_recalculation(
+    daily_data,
+    page_type_patterns,
+):
+
+    daily_data["CTR"] = 0.99
+
+    result = prepare_daily_data(
+        daily_data,
         page_type_patterns,
     )
 
-    assert result.empty
+    assert result["CTR"].tolist() == pytest.approx(
+        [0.05, 0.01]
+    )
+
+
+# Verify that observations are sorted chronologically by page.
+def test_sorted_output(
+    daily_data,
+    page_type_patterns,
+):
+
+    shuffled = daily_data.iloc[::-1]
+
+    result = prepare_daily_data(
+        shuffled,
+        page_type_patterns,
+    )
+
+    assert result["date"].is_monotonic_increasing
+    assert result.index.tolist() == [0, 1]
+
+
+# Verify that the original dataframe remains unchanged.
+def test_original_dataframe_unchanged(
+    daily_data,
+    page_type_patterns,
+):
+
+    original = daily_data.copy(deep=True)
+
+    prepare_daily_data(
+        daily_data,
+        page_type_patterns,
+    )
+
+    pd.testing.assert_frame_equal(
+        daily_data,
+        original,
+    )

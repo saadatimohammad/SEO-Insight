@@ -1,28 +1,29 @@
+
 import pandas as pd
 
 from config.settings import validate_historical_windows
 
 
-# Generate historical features for a specified rolling window.
+# Generate historical features for a specified calendar-day window.
 def calculate_historical_features(
     data: pd.DataFrame,
-    weeks: int,
+    days: int,
 ) -> pd.DataFrame:
 
-    suffix = f"{weeks}w"
+    suffix = f"{days}d"
 
     historical_columns = [
         "impressions",
         "clicks",
         "weighted_position",
-        "active_week",
+        "active_day",
     ]
 
     historical = (
         data.groupby("landing_page")
         .rolling(
-            window=f"{weeks * 7}D",
-            on="week_start",
+            window=f"{days}D",
+            on="date",
             closed="left",
             min_periods=1,
         )[historical_columns]
@@ -34,20 +35,20 @@ def calculate_historical_features(
         "impressions": f"historical_impressions_{suffix}",
         "clicks": f"historical_clicks_{suffix}",
         "weighted_position": f"historical_weighted_position_{suffix}",
-        "active_week": f"historical_active_weeks_{suffix}",
+        "active_day": f"historical_active_days_{suffix}",
     })
 
     impressions_column = f"historical_impressions_{suffix}"
     clicks_column = f"historical_clicks_{suffix}"
     position_column = f"historical_weighted_position_{suffix}"
-    active_weeks_column = f"historical_active_weeks_{suffix}"
+    active_days_column = f"historical_active_days_{suffix}"
 
     historical[impressions_column] = (
         historical[impressions_column].fillna(0)
     )
 
-    historical[active_weeks_column] = (
-        historical[active_weeks_column]
+    historical[active_days_column] = (
+        historical[active_days_column]
         .fillna(0)
         .astype(int)
     )
@@ -72,7 +73,7 @@ def calculate_historical_features(
     return historical
 
 
-# Generate temporal and configurable historical features.
+# Generate temporal and configurable daily historical features.
 def create_features(
     df: pd.DataFrame,
     historical_windows: tuple[int, ...],
@@ -80,7 +81,7 @@ def create_features(
 
     required_columns = {
         "landing_page",
-        "week_start",
+        "date",
         "impressions",
         "clicks",
         "CTR",
@@ -102,50 +103,62 @@ def create_features(
 
     data = df.copy()
 
-    data["week_start"] = pd.to_datetime(data["week_start"])
+    data["date"] = pd.to_datetime(
+        data["date"],
+        errors="raise",
+    ).dt.normalize()
+
+    if data["date"].isna().any():
+        raise ValueError("Invalid dates found.")
 
     data = data.sort_values(
-        ["landing_page", "week_start"]
+        ["landing_page", "date"]
     ).reset_index(drop=True)
 
-    if data.duplicated(["landing_page", "week_start"]).any():
+    if data.duplicated(["landing_page", "date"]).any():
         raise ValueError(
-            "Duplicate page-week observations found."
+            "Duplicate page-day observations found."
         )
 
-    data["month"] = data["week_start"].dt.month
+    # Generate calendar-based features.
+    data["month"] = data["date"].dt.month
 
     data["week_of_year"] = (
-        data["week_start"]
+        data["date"]
         .dt.isocalendar()
         .week.astype(int)
     )
 
+    data["day_of_week"] = data["date"].dt.dayofweek
+
+    # Calculate impression-weighted positions.
     data["weighted_position"] = (
         data["avg_position"] * data["impressions"]
     )
 
-    data["active_week"] = (
+    # Identify days with observed impressions.
+    data["active_day"] = (
         data["impressions"] > 0
     ).astype(int)
 
-    for weeks in historical_windows:
+    # Generate historical features without including the current day.
+    for days in historical_windows:
 
         historical = calculate_historical_features(
             data=data,
-            weeks=weeks,
+            days=days,
         )
 
         data = data.merge(
             historical,
-            on=["landing_page", "week_start"],
+            on=["landing_page", "date"],
             how="left",
             validate="one_to_one",
         )
 
     data = data.drop(columns=[
         "weighted_position",
-        "active_week",
+        "active_day",
     ])
 
     return data

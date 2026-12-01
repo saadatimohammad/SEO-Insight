@@ -9,7 +9,6 @@
 engine = "mysql"
 
 # Hostname of the MySQL server.
-# localhost means the database runs on this computer.
 host = "localhost"
 
 # Network port used to connect to MySQL.
@@ -25,7 +24,7 @@ database = "seo_insight"
 
 [ctr_opportunities]
 
-# Installed Excel report language (English in this release).
+# Installed Excel report language.
 report_language = "en"
 
 # Same-type peer model is only used with enough independent evidence.
@@ -34,7 +33,7 @@ minimum_effective_peers = 3.0
 # Exposure floor for descriptive historical CTR windows.
 minimum_historical_impressions = 10
 
-# Keep false for standard article anchors. Set true for hash-routed SPAs.
+# Keep false for standard article anchors.
 preserve_hash_routes = false
 
 [ctr_opportunities.page_type_patterns]
@@ -42,8 +41,6 @@ product = ["/item/"]
 category = ["/collection/"]
 article = ["/blog/"]
 
-# URL validation is separate from CTR estimation. Normalization flags create
-# diagnostic canonical keys only: variants are NEVER automatically merged.
 [ctr_opportunities.url_quality]
 preserve_hash_routes = false
 normalize_www = false
@@ -51,7 +48,6 @@ normalize_scheme = false
 normalize_trailing_slash = false
 lowercase_path = false
 strip_tracking_params = false
-# Optional: set canonical_host to your own domain only when a single domain is intended.
 
 
 # ==================================================
@@ -60,16 +56,16 @@ strip_tracking_params = false
 
 [machine_learning]
 
-# Historical rolling windows measured in weeks.
-historical_windows = [4, 12, 26, 52]
+# Historical rolling windows measured in calendar days.
+historical_windows = [28, 84, 182, 364]
 
-# Default minimum weekly impressions for eligible observations.
-default_min_impressions = 100
+# Default minimum daily impressions for eligible observations.
+default_min_impressions = 1
 
-# Proportion of chronological weeks reserved for model training.
+# Proportion of chronological days reserved for model training.
 train_ratio = 0.70
 
-# Proportion of chronological weeks reserved for model validation.
+# Proportion of chronological days reserved for model validation.
 # The remaining proportion is reserved for final testing.
 validation_ratio = 0.15
 
@@ -79,35 +75,31 @@ random_state = 42
 # Enable impression-based sample weighting during training.
 use_impression_weights = true
 
-# Page-type-specific minimum weekly impression thresholds.
+# Page-type-specific minimum daily impression thresholds.
 [machine_learning.min_impressions_by_page_type]
-article = 100
-category = 50
-product = 10
-other = 50
+article = 1
+category = 1
+product = 1
+other = 1
 
 
 # ==================================================
 # MACHINE LEARNING MODEL HYPERPARAMETERS
 # ==================================================
 
-# Linear Regression baseline configuration.
 [machine_learning.models.linear_regression]
 fit_intercept = true
 
-# Ridge Regression configuration.
 [machine_learning.models.ridge]
 alpha = 1.0
 fit_intercept = true
 
-# Random Forest configuration.
 [machine_learning.models.random_forest]
 n_estimators = 100
 max_depth = 15
 min_samples_leaf = 5
 n_jobs = -1
 
-# Histogram Gradient Boosting configuration.
 [machine_learning.models.hist_gradient_boosting]
 max_iter = 100
 learning_rate = 0.1
@@ -116,6 +108,11 @@ min_samples_leaf = 20
 
 # Disable automatic random validation splitting.
 early_stopping = false
+
+
+# ==================================================
+# MACHINE LEARNING EXPERIMENTS
+# ==================================================
 
 [machine_learning.experiments]
 models = [
@@ -128,27 +125,30 @@ weighting_options = [false, true]
 ranking_metric = "weighted_mae"
 
 
+# Scenario A: All valid daily observations.
 [machine_learning.experiments.scenarios.A]
 default_min_impressions = 1
 
 [machine_learning.experiments.scenarios.A.min_impressions_by_page_type]
 
 
+# Scenario B: Moderate impression filtering.
 [machine_learning.experiments.scenarios.B]
-default_min_impressions = 5
+default_min_impressions = 1
 
 [machine_learning.experiments.scenarios.B.min_impressions_by_page_type]
-article = 20
-category = 5
+article = 4
+category = 1
 product = 1
-other = 5
+other = 1
 
 
+# Scenario C: Strict impression filtering.
 [machine_learning.experiments.scenarios.C]
-default_min_impressions = 100
+default_min_impressions = 2
 
 [machine_learning.experiments.scenarios.C.min_impressions_by_page_type]
-article = 100
-category = 50
-product = 10
-other = 50
+article = 12
+category = 3
+product = 2
+other = 2

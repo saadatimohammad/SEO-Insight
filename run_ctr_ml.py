@@ -1,3 +1,4 @@
+
 import pandas as pd
 
 from config.settings import (
@@ -18,12 +19,12 @@ from src.analysis.seo_opportunities.ctr.url_quality import (
 )
 
 from src.analysis.machine_learning.prediction import (
-    predict_weekly_ctr,
+    predict_daily_ctr,
     aggregate_page_predictions,
 )
 
 
-# Generate shared ML predictions and export weekly diagnostic results.
+# Generate shared ML predictions and export daily diagnostic results.
 def main(user_settings=None):
 
     if user_settings is None:
@@ -72,15 +73,17 @@ def main(user_settings=None):
         int(user_settings.analysis_period_days),
     )
 
-    weekly_predictions = predict_weekly_ctr(
+    # Generate predictions for all available evaluation days.
+    daily_predictions = predict_daily_ctr(
         df=clean,
         evaluation_start=start,
         evaluation_end=end,
         page_type_patterns=config["page_type_patterns"],
     )
 
+    # Aggregate daily predictions into page-level estimates.
     page_predictions = aggregate_page_predictions(
-        weekly_predictions=weekly_predictions,
+        daily_predictions=daily_predictions,
         evaluation_pages=aggregate_pages(evaluation),
     )
 
@@ -96,7 +99,7 @@ def main(user_settings=None):
         exist_ok=True,
     )
 
-    weekly_predictions.to_csv(
+    daily_predictions.to_csv(
         output,
         index=False,
         encoding="utf-8-sig",
@@ -124,16 +127,41 @@ def main(user_settings=None):
         else 0.0
     )
 
-    print(f"ML evaluation period: {start.date()} - {end.date()}")
+    print("ML model: HistGradientBoostingRegressor")
 
     print(
-        f"ML weekly predictions: "
-        f"{len(weekly_predictions):,}"
+        f"ML evaluation period: "
+        f"{start.date()} - {end.date()}"
+    )
+
+    print(
+        f"ML training observations: "
+        f"{daily_predictions.attrs.get('training_observations', 0):,}"
+    )
+
+    print(
+        f"ML training duration: "
+        f"{daily_predictions.attrs.get('training_duration_seconds', 0.0):.3f} seconds"
+    )
+
+    print(
+        f"ML daily predictions: "
+        f"{len(daily_predictions):,}"
     )
 
     print(
         f"ML covered pages: "
         f"{covered_pages:,} of {total_pages:,}"
+    )
+
+    print(
+        f"ML evaluation impressions: "
+        f"{total_impressions:,}"
+    )
+
+    print(
+        f"ML covered impressions: "
+        f"{covered_impressions:,}"
     )
 
     print(

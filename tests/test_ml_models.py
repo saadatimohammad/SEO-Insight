@@ -294,11 +294,12 @@ def test_custom_historical_windows():
         for column in columns
     ]
 
-    assert len(feature_columns) == 13
+    assert len(feature_columns) == 14
 
-    assert "historical_ctr_4w" in feature_columns
-    assert "historical_ctr_12w" in feature_columns
-    assert "historical_ctr_52w" not in feature_columns
+    assert "day_of_week" in feature_columns
+    assert "historical_ctr_4d" in feature_columns
+    assert "historical_ctr_12d" in feature_columns
+    assert "historical_ctr_52d" not in feature_columns
 
 
 # Verify that automatic random validation splitting is disabled.

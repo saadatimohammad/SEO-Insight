@@ -207,34 +207,34 @@ def validate_experiment_datasets(
 
     # Validate chronological separation.
     if (
-        "week_start" not in train_data.columns
-        or "week_start" not in validation_data.columns
+        "date" not in train_data.columns
+        or "date" not in validation_data.columns
     ):
         raise ValueError(
-            "Both datasets must contain week_start."
+            "Both datasets must contain date."
         )
 
-    train_weeks = pd.to_datetime(
-        train_data["week_start"],
+    train_dates = pd.to_datetime(
+        train_data["date"],
         errors="raise",
     )
 
-    validation_weeks = pd.to_datetime(
-        validation_data["week_start"],
+    validation_dates = pd.to_datetime(
+        validation_data["date"],
         errors="raise",
     )
 
     if (
-        train_weeks.isna().any()
-        or validation_weeks.isna().any()
+        train_dates.isna().any()
+        or validation_dates.isna().any()
     ):
         raise ValueError(
-            "Dataset weeks must not contain missing values."
+            "Dataset dates must not contain missing values."
         )
 
-    if train_weeks.max() >= validation_weeks.min():
+    if train_dates.max() >= validation_dates.min():
         raise ValueError(
-            "Training weeks must precede validation weeks."
+            "Training dates must precede validation dates."
         )
 
 

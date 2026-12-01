@@ -8,7 +8,7 @@ from config.settings import (
 )
 
 
-# Split weekly observations into chronological datasets.
+# Split daily observations into chronological datasets.
 def split_temporal_data(
     df: pd.DataFrame,
     train_ratio: float = ML_TRAIN_RATIO,
@@ -22,9 +22,9 @@ def split_temporal_data(
     )
 
     # Validate the required date column.
-    if "week_start" not in df.columns:
+    if "date" not in df.columns:
         raise ValueError(
-            "Missing required column: week_start"
+            "Missing required column: date"
         )
 
     if df.empty:
@@ -34,50 +34,50 @@ def split_temporal_data(
 
     data = df.copy()
 
-    # Convert and validate weekly dates.
-    data["week_start"] = pd.to_datetime(
-        data["week_start"],
-        format="%Y-%m-%d",
+    # Convert and validate daily dates.
+    data["date"] = pd.to_datetime(
+        data["date"],
+        format="mixed",
         errors="raise",
-    )
+    ).dt.normalize()
 
-    if data["week_start"].isna().any():
+    if data["date"].isna().any():
         raise ValueError(
-            "Invalid week_start values found."
+            "Invalid date values found."
         )
 
     # Sort observations chronologically.
     data = data.sort_values(
-        "week_start",
+        "date",
         kind="stable",
     ).reset_index(drop=True)
 
-    # Identify unique chronological weeks.
-    weeks = sorted(data["week_start"].unique())
+    # Identify unique chronological observation dates.
+    dates = sorted(data["date"].unique())
 
-    total_weeks = len(weeks)
+    total_days = len(dates)
 
-    # Calculate the number of weeks in each dataset.
-    train_count = int(total_weeks * train_ratio)
+    # Calculate the number of days in each dataset.
+    train_count = int(total_days * train_ratio)
 
     validation_count = int(
-        total_weeks * validation_ratio
+        total_days * validation_ratio
     )
 
     test_count = (
-        total_weeks
+        total_days
         - train_count
         - validation_count
     )
 
-    # Ensure that all datasets contain at least one week.
+    # Ensure that all datasets contain at least one day.
     if min(
         train_count,
         validation_count,
         test_count,
     ) < 1:
         raise ValueError(
-            "Insufficient weeks for chronological splitting."
+            "Insufficient days for chronological splitting."
         )
 
     # Calculate chronological split boundaries.
@@ -87,26 +87,26 @@ def split_temporal_data(
         train_count + validation_count
     )
 
-    # Assign complete weeks to independent datasets.
-    train_weeks = weeks[:train_end]
+    # Assign complete observation dates to independent datasets.
+    train_dates = dates[:train_end]
 
-    validation_weeks = weeks[
+    validation_dates = dates[
         train_end:validation_end
     ]
 
-    test_weeks = weeks[validation_end:]
+    test_dates = dates[validation_end:]
 
     # Create independent datasets without temporal overlap.
     train_data = data[
-        data["week_start"].isin(train_weeks)
+        data["date"].isin(train_dates)
     ].copy().reset_index(drop=True)
 
     validation_data = data[
-        data["week_start"].isin(validation_weeks)
+        data["date"].isin(validation_dates)
     ].copy().reset_index(drop=True)
 
     test_data = data[
-        data["week_start"].isin(test_weeks)
+        data["date"].isin(test_dates)
     ].copy().reset_index(drop=True)
 
     return train_data, validation_data, test_data

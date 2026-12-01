@@ -20,10 +20,11 @@ def training_data():
         "page_type": ["article", "product", "category"],
         "month": [1, 2, 3],
         "week_of_year": [2, 6, 10],
-        "historical_impressions_4w": [0.0, 400.0, 800.0],
-        "historical_active_weeks_4w": [0, 2, 4],
-        "historical_ctr_4w": [np.nan, 0.10, 0.20],
-        "historical_position_4w": [np.nan, 4.0, 6.0],
+        "day_of_week": [0, 2, 4],
+        "historical_impressions_4d": [0.0, 400.0, 800.0],
+        "historical_active_days_4d": [0, 2, 4],
+        "historical_ctr_4d": [np.nan, 0.10, 0.20],
+        "historical_position_4d": [np.nan, 4.0, 6.0],
     })
 
 
@@ -46,7 +47,7 @@ def test_transformed_shape(training_data):
 
     result = preprocessor.fit_transform(training_data)
 
-    assert result.shape == (3, 11)
+    assert result.shape == (3, 12)
 
 
 # Verify that missing values are removed.
@@ -74,11 +75,11 @@ def test_median_imputation(training_data):
     columns = preprocessor.get_feature_names_out()
 
     ctr_index = list(columns).index(
-        "historical__historical_ctr_4w"
+        "historical__historical_ctr_4d"
     )
 
     position_index = list(columns).index(
-        "historical__historical_position_4w"
+        "historical__historical_position_4d"
     )
 
     assert result[0, ctr_index] == pytest.approx(0.15)
@@ -192,7 +193,7 @@ def test_unknown_page_type(training_data):
         if column.startswith("categorical__")
     ]
 
-    assert result.shape == (1, 11)
+    assert result.shape == (1, 12)
     assert np.isfinite(result).all()
 
     np.testing.assert_array_equal(
@@ -206,7 +207,7 @@ def test_empty_historical_column(training_data):
 
     data = training_data.copy()
 
-    data["historical_ctr_4w"] = np.nan
+    data["historical_ctr_4d"] = np.nan
 
     preprocessor = create_preprocessor(
         historical_windows=(4,),
@@ -217,10 +218,10 @@ def test_empty_historical_column(training_data):
     columns = preprocessor.get_feature_names_out()
 
     index = list(columns).index(
-        "historical__historical_ctr_4w"
+        "historical__historical_ctr_4d"
     )
 
-    assert result.shape == (3, 11)
+    assert result.shape == (3, 12)
 
     np.testing.assert_array_equal(
         result[:, index],
@@ -247,7 +248,7 @@ def test_training_only_imputation(training_data):
 
     validation_data = training_data.copy()
 
-    validation_data["historical_ctr_4w"] = [
+    validation_data["historical_ctr_4d"] = [
         np.nan, 0.80, 0.90
     ]
 
@@ -256,7 +257,7 @@ def test_training_only_imputation(training_data):
     columns = preprocessor.get_feature_names_out()
 
     index = list(columns).index(
-        "historical__historical_ctr_4w"
+        "historical__historical_ctr_4d"
     )
 
     assert result[0, index] == pytest.approx(0.15)
@@ -280,7 +281,7 @@ def test_unexpected_columns_excluded(training_data):
 
     result = preprocessor.fit_transform(data)
 
-    assert result.shape == (3, 11)
+    assert result.shape == (3, 12)
 
     assert not any(
         "unexpected_column" in column
@@ -310,7 +311,7 @@ def test_original_dataframe_unchanged(training_data):
 def test_missing_required_feature(training_data):
 
     data = training_data.drop(
-        columns=["historical_ctr_4w"]
+        columns=["historical_ctr_4d"]
     )
 
     preprocessor = create_preprocessor(
