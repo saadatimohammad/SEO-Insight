@@ -29,6 +29,39 @@ from src.analysis.machine_learning.evaluation import (
 )
 
 
+# Estimate CTR using the previous 84 calendar days of page history.
+def predict_historical_ctr(train, evaluation):
+
+    grouped = train.groupby("page_type")[
+        ["clicks", "impressions"]
+    ].sum()
+
+    page_type_ctr = (
+        grouped["clicks"] / grouped["impressions"]
+    )
+
+    global_ctr = (
+        train["clicks"].sum()
+        / train["impressions"].sum()
+        if train["impressions"].sum() > 0
+        else float("nan")
+    )
+
+    fallback = (
+        evaluation["page_type"]
+        .map(page_type_ctr)
+        .fillna(global_ctr)
+    )
+
+    predictions = (
+        evaluation["historical_ctr_84d"]
+        .fillna(fallback)
+        .to_numpy(dtype=float)
+    )
+
+    return predictions
+
+
 # Train the selected model and estimate CTR for all evaluation days.
 def predict_daily_ctr(
     df: pd.DataFrame,
@@ -67,6 +100,8 @@ def predict_daily_ctr(
         "avg_position",
         "CTR",
         "historical_ctr_84d",
+        "historical_expected_ctr",
+        "historical_expected_clicks",
         "ml_expected_ctr",
         "ml_expected_clicks",
         "ml_ctr_gap",
@@ -123,6 +158,12 @@ def predict_daily_ctr(
 
     if evaluation_data.empty:
         return pd.DataFrame(columns=result_columns)
+
+    # Calculate historical estimates before filtering ML training data.
+    historical_predictions = predict_historical_ctr(
+        training_data,
+        evaluation_data,
+    )
 
     # Apply the selected training eligibility scenario.
     scenario = ML_EXPERIMENT_SCENARIOS["B"]
@@ -188,6 +229,17 @@ def predict_daily_ctr(
         "historical_ctr_84d",
     ]].copy()
 
+    # Attach daily historical CTR estimates.
+    result["historical_expected_ctr"] = (
+        historical_predictions
+    )
+
+    result["historical_expected_clicks"] = (
+        result["historical_expected_ctr"]
+        * result["impressions"]
+    )
+
+    # Attach daily machine learning CTR estimates.
     result["ml_expected_ctr"] = predictions
 
     result["ml_expected_clicks"] = (
@@ -259,7 +311,7 @@ def aggregate_page_predictions(
         "impressions": "evaluation_impressions",
     })
 
-    # Aggregate daily exposure, actual clicks, and expected clicks.
+    # Aggregate daily exposure, actual clicks, and expected ML clicks.
     predictions = (
         daily_predictions
         .groupby("landing_page", as_index=False)
@@ -299,7 +351,7 @@ def aggregate_page_predictions(
         )
     )
 
-    # Calculate impression-weighted expected CTR for each page.
+    # Calculate impression-weighted expected ML CTR for each page.
     result["ml_expected_ctr"] = (
         result["ml_expected_clicks"]
         / covered_impressions
@@ -327,16 +379,102 @@ def aggregate_page_predictions(
         result["ml_covered_impressions"] > 0
     )
 
-    # Compare actual and estimated CTR over identical observations.
+    # Compare actual and estimated ML CTR over identical observations.
     result["ml_ctr_difference"] = (
         result["ml_covered_actual_ctr"]
         - result["ml_expected_ctr"]
     ).where(has_coverage)
 
-    # Calculate the signed click gap over covered observations.
+    # Calculate the signed ML click gap over covered observations.
     result["ml_estimated_click_gap"] = (
         result["ml_expected_clicks"]
         - result["ml_covered_clicks"]
     ).where(has_coverage)
+
+    # Retain only valid daily historical CTR estimates.
+    historical_rates = pd.to_numeric(
+        daily_predictions["historical_expected_ctr"],
+        errors="coerce",
+    )
+
+    valid_historical = (
+        np.isfinite(historical_rates)
+        & historical_rates.between(0.0, 1.0)
+    )
+
+    historical_data = daily_predictions.loc[
+        valid_historical
+    ].copy()
+
+    historical_data["historical_expected_clicks"] = (
+        historical_rates.loc[valid_historical]
+        * historical_data["impressions"]
+    )
+
+    # Aggregate historical estimates using identical covered observations.
+    historical_predictions = (
+        historical_data
+        .groupby("landing_page", as_index=False)
+        .agg(
+            historical_covered_impressions=(
+                "impressions", "sum"
+            ),
+            historical_covered_clicks=(
+                "clicks", "sum"
+            ),
+            historical_expected_clicks=(
+                "historical_expected_clicks", "sum"
+            ),
+        )
+    )
+
+    result = result.merge(
+        historical_predictions,
+        on="landing_page",
+        how="left",
+        validate="one_to_one",
+    )
+
+    for column in [
+        "historical_covered_impressions",
+        "historical_covered_clicks",
+    ]:
+        result[column] = (
+            result[column].fillna(0).astype(int)
+        )
+
+    historical_covered_impressions = (
+        result["historical_covered_impressions"].where(
+            result["historical_covered_impressions"] > 0
+        )
+    )
+
+    if (
+        result["historical_covered_impressions"]
+        > result["evaluation_impressions"]
+    ).any():
+        raise ValueError(
+            "Historical impressions exceed evaluation impressions."
+        )
+
+    # Calculate impression-weighted historical expected CTR.
+    result["historical_expected_ctr"] = (
+        result["historical_expected_clicks"]
+        / historical_covered_impressions
+    )
+
+    # Calculate historical impression coverage.
+    result["historical_impression_coverage"] = (
+        result["historical_covered_impressions"]
+        / evaluation_impressions
+    )
+
+    # Calculate the signed historical click gap.
+    result["historical_estimated_click_gap"] = (
+        result["historical_expected_clicks"]
+        - result["historical_covered_clicks"]
+    ).where(
+        result["historical_covered_impressions"] > 0
+    )
 
     return result

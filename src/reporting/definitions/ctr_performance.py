@@ -1,3 +1,4 @@
+
 """All-pages CTR performance: column contract and human-readable glossary."""
 
 from src.reporting.schemas import Column, Sheet
@@ -17,6 +18,7 @@ PERCENT = {
     'CTR Difference vs Same-Type',
     'CTR Difference vs Site',
     'CTR Difference vs Expected',
+    'Historical Expected CTR',
     'ML Expected CTR',
     'ML Actual CTR',
     'CTR Difference vs ML',
@@ -58,6 +60,7 @@ FIELDS = (
     'Expected CTR (Historical Peers)',
     'CTR Difference vs Expected',
     'Reference Model',
+    'Historical Expected CTR',
     'ML Expected CTR',
     'ML Actual CTR',
     'CTR Difference vs ML',
@@ -212,36 +215,49 @@ GLOSSARY = {
     ),
 
     'Expected CTR (Historical Peers)': (
-        'Model-estimated CTR from other pages',
+        'Statistical CTR estimate from other pages',
         'Historical peer CTR weighted by rank similarity and impressions',
-        'Does not use target page history; not a forecast.',
+        'Excludes the target page from its peer reference; '
+        'not a future forecast.',
     ),
 
     'CTR Difference vs Expected': (
-        'Current CTR compared with model expectation',
+        'Current CTR compared with statistical expectation',
         'CTR − Expected CTR (Historical Peers)',
-        'Positive means above model estimate; not proof of cause.',
+        'Positive means above the statistical estimate; not proof of cause.',
     ),
 
     'Reference Model': (
         'Historical peer reference used',
         'Same-type, general, or insufficient',
-        'Insufficient means no supported Expected CTR.',
+        'Insufficient means no supported statistical Expected CTR.',
+    ),
+
+    'Historical Expected CTR': (
+        'CTR estimated using rolling historical performance',
+        'Daily impression-weighted CTR from the preceding 84 calendar '
+        'days, aggregated using evaluation-period impressions',
+        'Falls back to the historical page-type CTR and then the overall '
+        'historical CTR when page-level history is unavailable. '
+        'Fallback references use pre-evaluation data. '
+        'This estimate is not a historical median, a guaranteed '
+        'improvement target or a future forecast.',
     ),
 
     'ML Expected CTR': (
-        'CTR estimated by the Random Forest regression model',
-        'Sum of estimated weekly clicks divided by covered impressions',
-        'Uses complete calendar weeks within the evaluation period. '
-        'A complementary diagnostic estimate, not a target CTR '
-        'or future forecast.',
+        'CTR estimated by the HistGradientBoostingRegressor model',
+        'Sum of estimated daily clicks divided by covered impressions',
+        'Uses available daily observations within the evaluation period '
+        'and historical features calculated without current or future '
+        'observations. A diagnostic estimate, not a guaranteed '
+        'improvement target or future forecast.',
     ),
 
     'ML Actual CTR': (
         'Observed CTR within the ML evaluation scope',
         'Covered actual clicks / covered impressions',
         'Uses exactly the same observations as ML Expected CTR. '
-        'May differ from full-period CTR.',
+        'May differ from full-period CTR if coverage is incomplete.',
     ),
 
     'CTR Difference vs ML': (
@@ -254,8 +270,10 @@ GLOSSARY = {
     'ML Impression Coverage': (
         'Share of evaluation impressions covered by ML',
         'Covered impressions / total evaluation impressions',
-        'Partial coverage occurs when the evaluation period includes '
-        'incomplete calendar weeks. Zero means no ML estimate is available.',
+        'Full coverage means all evaluation-period impressions '
+        'are represented in the ML estimate. Partial coverage means '
+        'some impressions are not represented. '
+        'Zero means no impressions are covered.',
     ),
 }
 
@@ -298,22 +316,40 @@ def analysis_context(report, evaluation_days):
 
         ('Site CTR', site_ctr),
 
-        ('ML Model', 'Random Forest Regressor'),
+        (
+            'Historical Estimation Window',
+            'Preceding 84 calendar days for each evaluation observation',
+        ),
+
+        (
+            'Historical Estimation Fallback',
+            'Pre-evaluation page-type CTR, then overall historical CTR',
+        ),
+
+        (
+            'ML Model',
+            'HistGradientBoostingRegressor',
+        ),
 
         (
             'ML Training Scope',
-            'Complete historical weeks before evaluation start',
+            'Eligible daily historical observations before evaluation start',
         ),
 
         (
             'ML Evaluation Scope',
-            'Complete Monday-to-Sunday weeks within evaluation period',
+            'Available daily observations within the evaluation period',
         ),
 
         (
             'ML Estimation Method',
-            'Weekly CTR estimation using historical features '
-            'and observed search conditions',
+            'Daily CTR estimation using historical features '
+            'and observed search conditions, aggregated by impressions',
+        ),
+
+        (
+            'ML Historical Feature Windows',
+            '28, 84, 182 and 364 calendar days',
         ),
     ]
 
@@ -351,6 +387,22 @@ def glossary_sections(report=None, evaluation_days=30):
             ),
 
             (
+                'Historical CTR estimation',
+                'Rolling CTR over the preceding 84 calendar days.',
+                'Calculated separately for each evaluation day and '
+                'aggregated using covered impressions.',
+                'Different from the nonoverlapping historical windows '
+                'used for minimum, median and maximum CTR.',
+            ),
+
+            (
+                'Historical fallback',
+                'Used when the page has no usable rolling historical CTR.',
+                'Uses pre-evaluation page-type CTR, then overall CTR.',
+                'Fallback estimates do not represent the page own history.',
+            ),
+
+            (
                 'Rank matching',
                 'Pages/windows within ±2 average positions.',
                 'Position is impression-weighted.',
@@ -367,9 +419,11 @@ def glossary_sections(report=None, evaluation_days=30):
 
             (
                 'Machine learning',
-                'Random Forest regression trained on historical weekly data.',
-                'Uses historical CTR, impressions, position, page type '
-                'and calendar features.',
+                'HistGradientBoostingRegressor trained on daily '
+                'historical observations.',
+                'Uses current impressions, position, page type, calendar '
+                'features and rolling historical features covering '
+                '28, 84, 182 and 364 calendar days.',
                 'Provides complementary expected CTR estimates, '
                 'not guaranteed improvement targets.',
             ),
@@ -377,18 +431,38 @@ def glossary_sections(report=None, evaluation_days=30):
             (
                 'ML comparison',
                 'ML Actual CTR and ML Expected CTR use identical observations.',
-                'CTR Difference vs ML is calculated only over covered weeks.',
+                'CTR Difference vs ML is calculated only over '
+                'covered daily observations.',
                 'Do not compare partial-period ML estimates directly '
                 'with full-period CTR.',
             ),
 
             (
                 'ML coverage',
-                'Only complete calendar weeks are included.',
+                'Daily observations within the evaluation period are used.',
                 'Coverage measures the share of evaluation impressions '
                 'included in ML estimates.',
                 'Lower coverage means the ML estimate represents '
                 'a smaller share of the evaluation period.',
+            ),
+
+            (
+                'Estimation methods',
+                'Statistical, Historical and Machine Learning estimates '
+                'are displayed independently.',
+                'Each method provides a different reference for CTR '
+                'under observed search conditions.',
+                'The estimates do not establish causal effects or '
+                'guaranteed achievable improvements.',
+            ),
+
+            (
+                'Performance report scope',
+                'Includes all analyzed pages with positive impressions.',
+                'The dynamic minimum potential clicks threshold is '
+                'not applied to this report.',
+                'Opportunity eligibility and prioritization are handled '
+                'separately in the CTR Opportunities report.',
             ),
 
             (

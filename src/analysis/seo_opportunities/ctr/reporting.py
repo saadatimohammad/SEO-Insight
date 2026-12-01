@@ -1,3 +1,4 @@
+
 """CTR-specific report data adapter. Excel layout lives under src.reporting."""
 
 from pathlib import Path
@@ -35,6 +36,9 @@ def display_value(value, field):
         'ml_expected_ctr',
         'ml_covered_actual_ctr',
         'ml_impression_coverage',
+        'historical_expected_ctr',
+        'historical_impression_coverage',
+        'statistical_expected_ctr',
     }:
         return percent(value)
 
@@ -51,14 +55,33 @@ def display_value(value, field):
     return value
 
 
-# Explain the statistical evidence behind an opportunity.
+# Explain the selected estimation method behind an opportunity.
 def explain(record):
 
     prefix = (
-        'Conditional (position 11–15). '
+        'Conditional (position above 10 and up to 15). '
         if record.get('opportunity_status') == 'conditional'
         else ''
     )
+
+    method = record.get('estimation_method') or 'Statistical'
+
+    description = (
+        f"{prefix}CTR {percent(record['CTR']):.1f}% versus "
+        f"expected CTR {percent(record['expected_ctr']):.1f}%; "
+    )
+
+    if method == 'Historical':
+        return (
+            description
+            + 'historical CTR estimate; positive estimated gap.'
+        )
+
+    if method == 'Machine Learning':
+        return (
+            description
+            + 'machine learning CTR estimate; positive estimated gap.'
+        )
 
     reference = (
         'same-type'
@@ -67,14 +90,18 @@ def explain(record):
     )
 
     return (
-        f"{prefix}CTR {percent(record['CTR']):.1f}% versus "
-        f"expected CTR {percent(record['expected_ctr']):.1f}%; "
-        f"{reference} historical reference; evidence threshold passed."
+        description
+        + f'{reference} historical peer reference; '
+        + 'evidence threshold passed.'
     )
 
 
 # Map analysis fields to report columns.
 def record_values(record):
+
+    cumulative_coverage = percent(
+        record.get('cumulative_coverage')
+    )
 
     return {
         'Pages': str(record['landing_page']),
@@ -82,7 +109,13 @@ def record_values(record):
         'Impressions': int(record['impressions']),
         'Clicks': int(record['clicks']),
         'CTR': percent(record['CTR'], precision=None),
-        'Expected CTR': percent(record['expected_ctr'], precision=None),
+        'Expected CTR': percent(
+            record['expected_ctr'],
+            precision=None,
+        ),
+        'Estimation Method': (
+            record.get('estimation_method') or 'Statistical'
+        ),
         'ML Expected CTR': percent(
             record.get('ml_expected_ctr'),
             precision=None,
@@ -113,9 +146,8 @@ def record_values(record):
         'Potential Extra Clicks': integer(
             record['potential_clicks']
         ),
-        'Cumulative Opportunity Coverage': percent(
-            record.get('cumulative_coverage')
-        ),
+        'Cumulative Coverage': cumulative_coverage,
+        'Cumulative Opportunity Coverage': cumulative_coverage,
         'Description': explain(record),
     }
 
@@ -217,8 +249,11 @@ def _glossary_sections(analysis, summary, device_summary, order):
             ),
             (
                 'Historical Date Range',
-                'The dates before the User Date Range actually used as the '
-                'historical peer-page reference for Expected CTR.',
+                'The dates before the User Date Range used as the '
+                'historical reference for statistical benchmarking, '
+                'model training and historical fallback estimates. '
+                'Rolling historical features may also use observations '
+                'from earlier days within the evaluation period.',
             ),
             (
                 'Actual Performance',
@@ -227,10 +262,10 @@ def _glossary_sections(analysis, summary, device_summary, order):
             ),
             (
                 'Estimated Performance',
-                'A hypothetical improvement scenario for the User Date '
-                'Range based on historical peer CTR benchmarks. Impressions '
-                'and position are held constant; this is not a future '
-                'traffic forecast.',
+                'A hypothetical CTR improvement scenario for the User '
+                'Date Range based on the selected eligible estimate. '
+                'Impressions and position are held constant; this is '
+                'not a future traffic forecast.',
             ),
         ]),
 
@@ -268,114 +303,151 @@ def _glossary_sections(analysis, summary, device_summary, order):
             ),
             (
                 'Expected CTR',
-                'Model-derived historical CTR benchmark using other pages '
-                'with comparable search positions; it is a reference, '
-                'not a guaranteed CTR.',
+                'The smallest eligible CTR estimate that is strictly '
+                'greater than the observed page CTR. Statistical, Historical '
+                'and Machine Learning estimates are evaluated independently. '
+                'Estimates that do not meet the minimum potential clicks '
+                'threshold are excluded before selecting the smallest '
+                'eligible estimate. Device reports use statistical '
+                'estimates only and do not apply this dynamic threshold.',
             ),
             (
-                'ML Expected CTR',
-                'Impression-weighted CTR estimated by the Random Forest '
-                'model for complete calendar weeks within the User Date '
-                'Range. This is a complementary diagnostic estimate, '
-                'not a target CTR or future traffic forecast.',
-            ),
-            (
-                'ML Actual CTR',
-                'Observed CTR calculated using only the impressions and '
-                'clicks from the same complete calendar weeks covered '
-                'by the machine learning model. Compare this value '
-                'directly with ML Expected CTR.',
-            ),
-            (
-                'ML Impression Coverage',
-                'Percentage of total evaluation-period impressions '
-                'included in the machine learning analysis. Partial '
-                'coverage occurs when the selected date range includes '
-                'incomplete calendar weeks. A value of zero indicates '
-                'that no ML estimate is available for the page.',
+                'Estimation Method',
+                'The method responsible for the selected Expected CTR: '
+                'Statistical, Historical or Machine Learning. '
+                'When eligible estimates are identical, the selection '
+                'order is Statistical, Historical, then Machine Learning.',
             ),
             (
                 'Potential Extra Clicks',
-                'Positive gap between estimated clicks at the Expected '
-                'CTR and observed clicks during the User Date Range, '
-                'assuming unchanged impressions. A retrospective '
-                'scenario, not a guaranteed future result.',
+                'Positive difference between estimated clicks at the '
+                'selected Expected CTR and observed clicks during the '
+                'User Date Range, assuming unchanged impressions. '
+                'This is an estimated scenario, not a guaranteed result.',
             ),
             (
-                'Cumulative Opportunity Coverage',
-                'Running total of Potential Extra Clicks, divided by '
-                'total potential extra clicks from ALL eligible '
+                'Cumulative Coverage',
+                'Running total of Potential Extra Clicks divided by '
+                'total potential extra clicks from all eligible '
                 'opportunities, ordered from highest potential to '
                 'lowest. The user chooses any desired coverage threshold.',
             ),
             (
                 'Mobile / Desktop Opportunities',
-                'Independent device-specific analyses when matching '
-                'device exports are supplied. Their results must not '
-                'be added to the all-devices report.',
+                'Independent statistical device-specific analyses when '
+                'matching device exports are supplied. Their results '
+                'must not be added to the all-devices report.',
             ),
         ]),
 
         ('METHODOLOGY & ASSUMPTIONS', [
             (
-                'Historical Comparison',
-                'Expected CTR is estimated using other pages from the '
-                'Historical Date Range; pages with more similar positions '
-                'receive greater influence.',
+                'Statistical Method',
+                'Estimates CTR using historical observations from other '
+                'pages with comparable search positions. Pages with more '
+                'similar positions receive greater influence. The target '
+                'page is excluded from its own peer reference.',
             ),
             (
-                'Reliable Evidence',
-                'The model requires sufficient historical peer evidence '
-                'and a statistically supported CTR gap. Some opportunities '
-                'may be excluded by these checks; no 95% recall claim '
-                'has been validated.',
+                'Statistical Eligibility',
+                'Requires a valid positive CTR gap, sufficient effective '
+                'historical peers and the statistical evidence threshold '
+                'to be satisfied. These statistical checks do not determine '
+                'eligibility for the other estimation methods.',
             ),
             (
-                'Opportunity Identification',
-                'Every eligible opportunity is included. No automatic '
-                '80% cutoff or other cumulative-coverage selection '
-                'is applied.',
+                'Historical Method',
+                'Uses the impression-weighted CTR of the same page during '
+                'the preceding 84 calendar days for each evaluation day. '
+                'The current observation and future observations are '
+                'excluded from its historical calculation.',
             ),
             (
-                'Opportunity Ordering',
-                'Pages are sorted by Potential Extra Clicks; Cumulative '
-                'Opportunity Coverage allows the SEO manager to choose '
-                'their own priorities.',
+                'Historical Fallback',
+                'When a page has no usable historical CTR, the method '
+                'uses the impression-weighted CTR of its page type from '
+                'the pre-evaluation reference data. If unavailable, it '
+                'uses the overall historical CTR from that reference data. '
+                'Fallback estimates do not represent the page own history.',
             ),
             (
                 'Machine Learning Model',
-                'A Random Forest regression model trained on historical '
-                'weekly observations before the evaluation period. '
-                'Features include historical CTR, impressions, position, '
-                'page type and calendar information.',
+                'A HistGradientBoostingRegressor trained on daily '
+                'observations before the evaluation period. Features '
+                'include current impressions and position, page type, '
+                'calendar information and rolling historical features '
+                'covering 28, 84, 182 and 364 calendar days.',
             ),
             (
-                'ML Evaluation Scope',
-                'Only complete Monday-to-Sunday calendar weeks within '
-                'the evaluation period are estimated. ML Actual CTR '
-                'and ML Expected CTR use the same covered observations.',
+                'Daily Estimation',
+                'Historical and Machine Learning estimates are generated '
+                'for available daily observations within the selected '
+                'evaluation period. Daily expected clicks are aggregated '
+                'to page level, producing impression-weighted CTR estimates.',
             ),
             (
-                'ML Interpretation',
-                'Machine learning estimates expected observed CTR '
-                'under the measured search conditions. The estimates '
-                'do not establish achievable CTR improvements and '
-                'do not determine opportunity eligibility, ordering '
-                'or Potential Extra Clicks.',
+                'Historical and ML Eligibility',
+                'Each method requires a finite expected CTR between zero '
+                'and one, a strictly positive CTR gap and full coverage '
+                'of the page evaluation-period impressions. '
+                'These gaps are not statistically significance-tested.',
+            ),
+            (
+                'Position Requirements',
+                'The all-devices report considers pages with an average '
+                'position between 1 and 15. Opportunities with positions '
+                'up to 10 are primary; those above 10 and up to 15 '
+                'are conditional.',
+            ),
+            (
+                'Minimum Potential Clicks',
+                'A dynamic eligibility threshold calculated separately '
+                'for each page type. Total actual clicks from all analyzed '
+                'pages of that type during the User Date Range are '
+                'multiplied by the configured minimum potential clicks '
+                'ratio, rounded upward to the nearest integer, with a '
+                'minimum threshold of one click. The ratio is configurable '
+                'in config/config.toml. Each estimation method must meet '
+                'this threshold independently before estimate selection. '
+                'This threshold applies only to the all-devices report '
+                'and is a configurable prioritization rule, not a '
+                'statistical significance threshold.',
+            ),
+            (
+                'Opportunity Identification',
+                'A page is eligible when at least one estimation method '
+                'satisfies its eligibility requirements and meets the '
+                'dynamic minimum potential clicks threshold. Estimates '
+                'below this threshold are excluded before selecting the '
+                'smallest remaining eligible CTR estimate. Every eligible '
+                'opportunity is included without an automatic cumulative '
+                'coverage cutoff.',
+            ),
+            (
+                'Opportunity Ordering',
+                'Pages are sorted by Potential Extra Clicks in descending '
+                'order. Cumulative Coverage allows the SEO manager to '
+                'choose their own priorities.',
+            ),
+            (
+                'Model Interpretation',
+                'The estimates identify potential CTR improvement '
+                'opportunities under observed search conditions. '
+                'They do not establish causal effects, achievable '
+                'improvements or guaranteed future clicks.',
             ),
             (
                 'Estimation Assumptions',
                 'Estimated Performance keeps impressions and position '
-                'unchanged and applies the model-supported CTR '
-                'improvement to the User Date Range; it is not '
-                'a future forecast.',
+                'unchanged and applies the selected CTR estimate to '
+                'the User Date Range. It is not a future forecast.',
             ),
             (
                 'Device Reports',
-                'Mobile and desktop are modeled independently when '
-                'device data is available. Their opportunity totals '
-                'are not additive with the main report. ML estimates '
-                'are currently available only for the all-devices report.',
+                'Mobile and desktop are analyzed independently using '
+                'statistical benchmarking when device data is available. '
+                'Historical and Machine Learning estimates participate '
+                'only in the all-devices opportunity analysis.',
             ),
         ]),
     ]
@@ -397,7 +469,7 @@ def _options():
         return tomllib.load(file).get('excel', {})
 
 
-# Export CTR opportunities and complementary ML estimates.
+# Export CTR opportunities and their selected estimation methods.
 def write_ctr_workbook(
     analysis,
     selected,
@@ -556,8 +628,8 @@ def write_ctr_workbook(
     entry(
         6,
         'Estimated Performance',
-        'CTR improvement scenario for User Date Range '
-        'using historical peer benchmarks',
+        'CTR improvement scenario based on '
+        'selected eligible CTR estimates',
     )
 
     heading(8, 'CTR IMPROVEMENT OPPORTUNITIES')
@@ -734,7 +806,7 @@ def write_ctr_workbook(
                 for record in frame.to_dict('records')
             ]
 
-        # ML columns are available only in the all-devices report.
+        # Estimation method is shown only in the all-devices report.
         fields = (
             ACTION_FIELDS
             if name == 'Opportunities'

@@ -1,3 +1,4 @@
+
 import argparse
 from pathlib import Path
 import pandas as pd
@@ -6,6 +7,7 @@ from config.settings import (
     DATASETS,
     PROJECT_ROOT,
     load_config,
+    validate_ratio,
 )
 
 from src.analysis.seo_opportunities.ctr.core import (
@@ -17,6 +19,7 @@ from src.analysis.seo_opportunities.ctr.core import (
 from src.analysis.seo_opportunities.ctr.prioritization import (
     build_summary,
     select_opportunities,
+    combine_ctr_estimates,
 )
 
 from src.analysis.seo_opportunities.ctr.reporting import (
@@ -117,13 +120,13 @@ def load_device_csv(paths):
     return result
 
 
-# Attach complementary ML estimates without changing statistical results.
+# Attach historical and ML estimates without changing statistical results.
 def attach_ml_predictions(
     analysis: pd.DataFrame,
     ml_predictions: pd.DataFrame,
 ) -> pd.DataFrame:
 
-    ml_columns = [
+    prediction_columns = [
         "landing_page",
         "evaluation_impressions",
         "ml_expected_ctr",
@@ -131,17 +134,23 @@ def attach_ml_predictions(
         "ml_impression_coverage",
         "ml_ctr_difference",
         "ml_estimated_click_gap",
+        "historical_expected_ctr",
+        "historical_expected_clicks",
+        "historical_covered_impressions",
+        "historical_covered_clicks",
+        "historical_impression_coverage",
+        "historical_estimated_click_gap",
     ]
 
     missing_columns = (
-        set(ml_columns)
+        set(prediction_columns)
         - set(ml_predictions.columns)
     )
 
     if missing_columns:
 
         raise ValueError(
-            f"Missing ML prediction columns: "
+            f"Missing CTR prediction columns: "
             f"{sorted(missing_columns)}"
         )
 
@@ -151,7 +160,7 @@ def attach_ml_predictions(
 
         result = analysis.copy()
 
-        for column in ml_columns[2:]:
+        for column in prediction_columns[2:]:
             result[column] = pd.Series(
                 index=result.index,
                 dtype=float,
@@ -160,7 +169,7 @@ def attach_ml_predictions(
         return result
 
     result = analysis.merge(
-        ml_predictions[ml_columns],
+        ml_predictions[prediction_columns],
         on="landing_page",
         how="left",
         validate="one_to_one",
@@ -170,13 +179,13 @@ def attach_ml_predictions(
     if len(result) != len(analysis):
 
         raise ValueError(
-            "ML merge changed the number of analyzed pages."
+            "Prediction merge changed the number of analyzed pages."
         )
 
     if result["evaluation_impressions"].isna().any():
 
         raise ValueError(
-            "Some analyzed pages are missing from ML results."
+            "Some analyzed pages are missing from prediction results."
         )
 
     if not result["impressions"].eq(
@@ -184,7 +193,8 @@ def attach_ml_predictions(
     ).all():
 
         raise ValueError(
-            "Statistical and ML evaluation impressions do not match."
+            "Statistical and prediction evaluation impressions "
+            "do not match."
         )
 
     result = result.drop(
@@ -245,6 +255,27 @@ def main(
         "en",
     )
 
+    minimum_effective_peers = float(
+        settings.get("minimum_effective_peers", 3)
+    )
+
+    minimum_historical_impressions = int(
+        settings.get("minimum_historical_impressions", 10)
+    )
+
+    # Load and validate the configured minimum click potential ratio.
+    minimum_potential_clicks_ratio = validate_ratio(
+        settings["minimum_potential_clicks_ratio"],
+        "ctr_opportunities.minimum_potential_clicks_ratio",
+    )
+
+    if minimum_potential_clicks_ratio <= 0:
+
+        raise ValueError(
+            "ctr_opportunities.minimum_potential_clicks_ratio "
+            "must be greater than 0."
+        )
+
     source = DATASETS["pages"]["cleaned_path"]
 
     if not source.is_file():
@@ -300,30 +331,32 @@ def main(
             "variants have NOT been merged."
         )
 
+    # Generate the statistical CTR analysis.
     analysis = analyze_ctr_opportunities(
         pages,
         days,
         page_type_patterns=patterns,
-        minimum_effective_peers=float(
-            settings.get("minimum_effective_peers", 3)
-        ),
-        minimum_historical_impressions=int(
-            settings.get("minimum_historical_impressions", 10)
-        ),
+        minimum_effective_peers=minimum_effective_peers,
+        minimum_historical_impressions=minimum_historical_impressions,
         url_policy=policy,
     )
 
-    # Generate ML results only when shared predictions are not supplied.
+    # Generate shared predictions only when they are not supplied.
     if ml_predictions is None:
 
         ml_predictions = run_ctr_ml(
             user_settings=user_settings,
         )
 
-    # Add diagnostic ML estimates to the statistical analysis.
+    # Attach historical and machine learning estimates.
     analysis = attach_ml_predictions(
         analysis,
         ml_predictions,
+    )
+
+    print(
+        f"Analyzed pages with historical estimates: "
+        f"{analysis['historical_expected_ctr'].notna().sum():,}"
     )
 
     print(
@@ -331,7 +364,51 @@ def main(
         f"{analysis['ml_expected_ctr'].notna().sum():,}"
     )
 
-    # Export all analyzed pages, including non-eligible statuses.
+    # Evaluate all three estimation methods independently.
+    analysis = combine_ctr_estimates(
+        analysis,
+        minimum_effective_peers=minimum_effective_peers,
+        relative_threshold=minimum_potential_clicks_ratio,
+    )
+
+    # Report the configured ratio and calculated page-type thresholds.
+    print(
+        f"\nMinimum potential clicks ratio: "
+        f"{minimum_potential_clicks_ratio:.4%}"
+    )
+
+    print("\nMinimum potential clicks by page type:")
+
+    page_type_thresholds = (
+        analysis.groupby(
+            "page_type",
+            dropna=False,
+        )["minimum_potential_clicks"]
+        .first()
+        .sort_index()
+    )
+
+    for page_type, threshold in page_type_thresholds.items():
+
+        print(
+            f"  {page_type}: "
+            f"{int(threshold):,} clicks"
+        )
+
+    print("\nEligible opportunities by estimation method:")
+
+    for label, column in (
+        ("Statistical", "statistical_eligible"),
+        ("Historical", "historical_eligible"),
+        ("Machine Learning", "ml_eligible"),
+    ):
+
+        print(
+            f"  {label}: "
+            f"{analysis[column].sum():,}"
+        )
+
+    # Export all analyzed pages, including all estimation diagnostics.
     csv_output = (
         PROJECT_ROOT
         / "reports"
@@ -352,7 +429,7 @@ def main(
             encoding="utf-8-sig",
         )
 
-    # Opportunity eligibility and ordering remain statistical.
+    # Rank all eligible opportunities using the selected CTR estimates.
     eligible, selected = select_opportunities(
         analysis,
         target,
@@ -364,6 +441,31 @@ def main(
         selected,
         target,
         days,
+    )
+
+    # Report the final distribution of selected estimation methods.
+    print("\nSelected estimation methods:")
+
+    for method in (
+        "Statistical",
+        "Historical",
+        "Machine Learning",
+    ):
+
+        method_rows = selected.loc[
+            selected["estimation_method"].eq(method)
+        ]
+
+        print(
+            f"  {method}: "
+            f"{len(method_rows):,} pages, "
+            f"{method_rows['potential_clicks'].sum():,.2f} "
+            "potential extra clicks"
+        )
+
+    print(
+        f"\nTotal potential extra clicks: "
+        f"{summary['selected_potential_clicks']:,.2f}"
     )
 
     output = (
@@ -459,12 +561,8 @@ def main(
                 subset,
                 days,
                 page_type_patterns=patterns,
-                minimum_effective_peers=float(
-                    settings.get("minimum_effective_peers", 3)
-                ),
-                minimum_historical_impressions=int(
-                    settings.get("minimum_historical_impressions", 10)
-                ),
+                minimum_effective_peers=minimum_effective_peers,
+                minimum_historical_impressions=minimum_historical_impressions,
                 url_policy=policy,
             )
 

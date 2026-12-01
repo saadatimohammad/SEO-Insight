@@ -33,6 +33,10 @@ minimum_effective_peers = 3.0
 # Exposure floor for descriptive historical CTR windows.
 minimum_historical_impressions = 10
 
+# Minimum additional click potential relative to total page-type clicks.
+# 0.001 represents 0.1% of actual clicks during the evaluation period.
+minimum_potential_clicks_ratio = 0.001
+
 # Keep false for standard article anchors.
 preserve_hash_routes = false
 

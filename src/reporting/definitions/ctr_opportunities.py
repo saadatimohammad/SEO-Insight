@@ -1,3 +1,4 @@
+
 """All CTR report-specific sheet/column definitions live here."""
 
 from src.reporting.schemas import Column, Sheet
@@ -25,10 +26,12 @@ def columns(*items):
         'CTR': 'percent',
         'Position': 'decimal',
         'Expected CTR': 'percent',
+        'Estimation Method': 'text',
         'ML Expected CTR': 'percent',
         'ML Actual CTR': 'percent',
         'ML Impression Coverage': 'percent',
         'Potential Extra Clicks': 'integer',
+        'Cumulative Coverage': 'percent',
         'Cumulative Opportunity Coverage': 'percent',
         'SEO Benchmark CTR': 'percent',
         'Historical Minimum CTR': 'percent',
@@ -50,11 +53,9 @@ def columns(*items):
 ACTION_FIELDS = (
     'Pages',
     'Expected CTR',
-    'ML Expected CTR',
-    'ML Actual CTR',
-    'ML Impression Coverage',
+    'Estimation Method',
     'Potential Extra Clicks',
-    'Cumulative Opportunity Coverage',
+    'Cumulative Coverage',
     'Clicks',
     'Impressions',
     'CTR',
@@ -66,7 +67,7 @@ DEVICE_FIELDS = (
     'Pages',
     'Expected CTR',
     'Potential Extra Clicks',
-    'Cumulative Opportunity Coverage',
+    'Cumulative Coverage',
     'Clicks',
     'Impressions',
     'CTR',

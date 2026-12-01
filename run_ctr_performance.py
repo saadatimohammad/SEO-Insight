@@ -1,4 +1,5 @@
-"""Generate all-pages CTR performance with complementary ML estimates."""
+
+"""Generate all-pages CTR performance with historical and ML estimates."""
 
 import pandas as pd
 
@@ -32,15 +33,16 @@ from src.reporting.definitions.ctr_performance import (
 from run_ctr_ml import main as run_ctr_ml
 
 
-# Attach ML estimates to the all-pages performance report.
+# Attach historical and ML estimates to the all-pages performance report.
 def attach_ml_predictions(
     report: pd.DataFrame,
     ml_predictions: pd.DataFrame,
 ) -> pd.DataFrame:
 
-    ml_columns = [
+    prediction_columns = [
         'landing_page',
         'evaluation_impressions',
+        'historical_expected_ctr',
         'ml_expected_ctr',
         'ml_covered_actual_ctr',
         'ml_ctr_difference',
@@ -48,22 +50,23 @@ def attach_ml_predictions(
     ]
 
     missing_columns = (
-        set(ml_columns)
+        set(prediction_columns)
         - set(ml_predictions.columns)
     )
 
     if missing_columns:
 
         raise ValueError(
-            f'Missing ML prediction columns: '
+            f'Missing CTR prediction columns: '
             f'{sorted(missing_columns)}'
         )
 
     original_attrs = report.attrs.copy()
 
-    predictions = ml_predictions[ml_columns].rename(
+    predictions = ml_predictions[prediction_columns].rename(
         columns={
             'landing_page': 'Pages',
+            'historical_expected_ctr': 'Historical Expected CTR',
             'ml_expected_ctr': 'ML Expected CTR',
             'ml_covered_actual_ctr': 'ML Actual CTR',
             'ml_ctr_difference': 'CTR Difference vs ML',
@@ -82,13 +85,13 @@ def attach_ml_predictions(
     if len(result) != len(report):
 
         raise ValueError(
-            'ML merge changed the number of performance report pages.'
+            'Prediction merge changed the number of performance report pages.'
         )
 
     if result['evaluation_impressions'].isna().any():
 
         raise ValueError(
-            'Some performance report pages are missing from ML results.'
+            'Some performance report pages are missing from prediction results.'
         )
 
     if not result['Impressions'].eq(
@@ -96,7 +99,7 @@ def attach_ml_predictions(
     ).all():
 
         raise ValueError(
-            'Performance and ML evaluation impressions do not match.'
+            'Performance and prediction evaluation impressions do not match.'
         )
 
     result = result.drop(
@@ -178,25 +181,35 @@ def main(
             'No pages with positive impressions in evaluation period'
         )
 
-    # Train the model only when shared predictions are not supplied.
+    # Generate predictions only when shared predictions are not supplied.
     if ml_predictions is None:
 
         ml_predictions = run_ctr_ml(
             user_settings=user_settings,
         )
 
+    # Attach both historical and machine learning estimates.
     report = attach_ml_predictions(
         report,
         ml_predictions,
     )
 
-    covered_pages = int(
+    historical_covered_pages = int(
+        report['Historical Expected CTR'].notna().sum()
+    )
+
+    ml_covered_pages = int(
         report['ML Expected CTR'].notna().sum()
     )
 
     print(
+        f'Performance pages with historical estimates: '
+        f'{historical_covered_pages:,} of {len(report):,}'
+    )
+
+    print(
         f'Performance pages with ML estimates: '
-        f'{covered_pages:,} of {len(report):,}'
+        f'{ml_covered_pages:,} of {len(report):,}'
     )
 
     # Convert rates and rate differences for Excel percentage display.

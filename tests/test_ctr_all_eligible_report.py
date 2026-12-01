@@ -1,3 +1,4 @@
+
 import pandas as pd
 
 from openpyxl import load_workbook
@@ -99,7 +100,7 @@ def test_all_eligible_and_cumulative_coverage(tmp_path):
     }
 
     coverage_column = headers[
-        'Cumulative Opportunity Coverage'
+        'Cumulative Coverage'
     ]
 
     coverage_cell = o.cell(
