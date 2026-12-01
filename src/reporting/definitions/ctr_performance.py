@@ -38,33 +38,33 @@ DECIMAL = {
 
 FIELDS = (
     'Pages',
-    'Page Type',
-    'Clicks',
-    'Impressions',
-    'CTR',
     'Position',
-    'Historical Median CTR',
-    'Historical Minimum CTR',
-    'Historical Maximum CTR',
-    'Best Rank-Comparable Historical CTR',
+    'Impressions',
+    'Clicks',
+    'CTR',
+    'Expected CTR (Historical Peers)',
+    'Historical Expected CTR',
+    'ML Expected CTR',
+    'Page Type',
     'First Seen Date',
     'Last Seen Date',
+    'Historical Minimum CTR',
+    'Historical Median CTR',
+    'Historical Maximum CTR',
+    'Best Rank-Comparable Historical CTR',
     'Valid Historical Windows',
     'Rank-Comparable Windows',
-    'CTR Difference vs Historical Median',
     'Same-Type CTR',
     'CTR Difference vs Same-Type',
     'Same-Type Rank-Matched Peer CTR',
-    'CTR Difference vs Site',
     'Site Rank-Matched Peer CTR',
-    'Expected CTR (Historical Peers)',
-    'CTR Difference vs Expected',
+    'CTR Difference vs Site',
     'Reference Model',
-    'Historical Expected CTR',
-    'ML Expected CTR',
+    'CTR Difference vs Expected',
     'ML Actual CTR',
     'CTR Difference vs ML',
     'ML Impression Coverage',
+    'CTR Difference vs Historical Median',
 )
 
 
@@ -77,7 +77,7 @@ def definition():
             Column(
                 key=k,
                 title=k,
-                precision=3 if k in PERCENT and k != 'ML Impression Coverage' else None,
+                precision=1 if k in PERCENT else None,
                 kind=(
                     'url' if k == 'Pages'
                     else 'percent' if k in PERCENT
@@ -399,7 +399,7 @@ def glossary_sections(report=None, evaluation_days=30):
                 'Historical fallback',
                 'Used when the page has no usable rolling historical CTR.',
                 'Uses pre-evaluation page-type CTR, then overall CTR.',
-                'Fallback estimates do not represent the page own history.',
+                'Fallback estimates do not represent the page\'s own history.',
             ),
 
             (
@@ -413,8 +413,17 @@ def glossary_sections(report=None, evaluation_days=30):
                 'Rate differences',
                 'Observed CTR minus the reference CTR.',
                 'Stored as numeric proportions; formatted as percentages.',
-                'For example, 5% − 2% is displayed as +3%; '
+                'For example, 5% − 2% is displayed as 3.0%; '
                 'this is 3 percentage points, not a 150% relative change.',
+            ),
+
+            (
+                'Display precision',
+                'CTR values and rate differences are displayed '
+                'with one decimal place.',
+                'Display formatting does not reduce the precision '
+                'of underlying calculations.',
+                'Small nonzero rates or differences may appear as 0.0%.',
             ),
 
             (
@@ -459,8 +468,9 @@ def glossary_sections(report=None, evaluation_days=30):
             (
                 'Performance report scope',
                 'Includes all analyzed pages with positive impressions.',
-                'The dynamic minimum potential clicks threshold is '
-                'not applied to this report.',
+                'The absolute and relative minimum potential clicks '
+                'thresholds and the minimum CTR improvement threshold '
+                'are not applied to this report.',
                 'Opportunity eligibility and prioritization are handled '
                 'separately in the CTR Opportunities report.',
             ),

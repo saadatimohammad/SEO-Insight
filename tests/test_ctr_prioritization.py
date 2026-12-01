@@ -249,14 +249,14 @@ def test_workbook_layout(tmp_path):
 
     expected_headers = [
         'Pages',
+        'Position',
+        'Impressions',
+        'Clicks',
+        'CTR',
         'Expected CTR',
         'Estimation Method',
         'Potential Extra Clicks',
         'Cumulative Coverage',
-        'Clicks',
-        'Impressions',
-        'CTR',
-        'Position',
     ]
 
     assert [
@@ -295,7 +295,7 @@ def test_workbook_layout(tmp_path):
         column=headers['Estimation Method'],
     ).value == 'Historical'
 
-    # Verify three-decimal CTR formatting.
+    # Verify one-decimal CTR formatting.
     for field in (
         'CTR',
         'Expected CTR',
@@ -306,7 +306,7 @@ def test_workbook_layout(tmp_path):
             column=headers[field],
         )
 
-        assert cell.number_format == '0.000"%"'
+        assert cell.number_format == '0.0"%"'
 
     # Keep cumulative coverage at one decimal place.
     assert sheet.cell(
@@ -351,6 +351,13 @@ def test_workbook_layout(tmp_path):
 
     assert wb['Summary']['A1'].value == 'REPORT INFORMATION'
 
+    # Verify one-decimal summary formatting.
+    for colname in ('B', 'C'):
+
+        assert wb['Summary'][f'{colname}25'].number_format == '0.0%'
+        assert wb['Summary'][f'{colname}26'].number_format == '0.0'
+        assert wb['Summary'][f'{colname}33'].number_format == '0.0%'
+
     assert 'Analysis Scope & Assumptions' not in [
         r[0].value
         for r in wb['Summary'].iter_rows()
@@ -380,8 +387,8 @@ def test_glossary_complete_and_grouped(tmp_path):
         "training_pages": 0,
         "eligible_pages": 0,
         "selected_pages": 0,
-        "eligible_potential_clicks": 0,
-        "selected_potential_clicks": 0,
+        "eligible_potential_clicks": 0.0,
+        "selected_potential_clicks": 0.0,
         "coverage_target": 0.8,
         "achieved_coverage": 0.0,
     }
@@ -407,6 +414,7 @@ def test_glossary_complete_and_grouped(tmp_path):
     for term in (
         'Position',
         'CTR (Click-Through Rate)',
+        'Display Precision',
         'Expected CTR',
         'Estimation Method',
         'Potential Extra Clicks',
@@ -420,6 +428,7 @@ def test_glossary_complete_and_grouped(tmp_path):
         'Historical and ML Eligibility',
         'Position Requirements',
         'Minimum Potential Clicks',
+        'Minimum CTR Improvement',
         'Opportunity Identification',
         'Opportunity Ordering',
         'Model Interpretation',
@@ -454,18 +463,19 @@ def test_minimum_potential_clicks_by_page_type():
     thresholds = calculate_minimum_potential_clicks(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
     )
 
     assert thresholds.tolist() == [
         28,
         28,
-        5,
-        1,
-        3,
+        25,
+        25,
+        25,
     ]
 
 
-# Apply a minimum threshold of one click even for zero-click groups.
+# Apply the absolute minimum even for zero-click groups.
 def test_minimum_potential_clicks_floor():
 
     data = pd.DataFrame({
@@ -476,9 +486,10 @@ def test_minimum_potential_clicks_floor():
     thresholds = calculate_minimum_potential_clicks(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
     )
 
-    assert thresholds.tolist() == [1, 1, 1]
+    assert thresholds.tolist() == [25, 25, 25]
 
 
 # Verify that the configured ratio changes the threshold.
@@ -486,21 +497,47 @@ def test_minimum_potential_clicks_configurable_ratio():
 
     data = pd.DataFrame({
         'page_type': ['article', 'article'],
-        'clicks': [4000, 6000],
+        'clicks': [20000, 30000],
     })
 
     first = calculate_minimum_potential_clicks(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
     )
 
     second = calculate_minimum_potential_clicks(
         data,
         relative_threshold=0.002,
+        absolute_threshold=25,
     )
 
-    assert first.tolist() == [10, 10]
-    assert second.tolist() == [20, 20]
+    assert first.tolist() == [50, 50]
+    assert second.tolist() == [100, 100]
+
+
+# Verify that the absolute minimum is configurable.
+def test_minimum_potential_clicks_configurable_absolute():
+
+    data = pd.DataFrame({
+        'page_type': ['article', 'product'],
+        'clicks': [1000, 100],
+    })
+
+    first = calculate_minimum_potential_clicks(
+        data,
+        relative_threshold=0.001,
+        absolute_threshold=25,
+    )
+
+    second = calculate_minimum_potential_clicks(
+        data,
+        relative_threshold=0.001,
+        absolute_threshold=50,
+    )
+
+    assert first.tolist() == [25, 25]
+    assert second.tolist() == [50, 50]
 
 
 # Reject invalid minimum potential clicks ratios.
@@ -528,6 +565,37 @@ def test_invalid_minimum_potential_clicks_ratio(ratio):
         calculate_minimum_potential_clicks(
             data,
             relative_threshold=ratio,
+            absolute_threshold=25,
+        )
+
+
+# Reject invalid absolute minimum potential clicks thresholds.
+@pytest.mark.parametrize(
+    'absolute_threshold',
+    [
+        0,
+        -1,
+        True,
+        25.5,
+        '25',
+        None,
+        float('nan'),
+        float('inf'),
+    ],
+)
+def test_invalid_absolute_threshold(absolute_threshold):
+
+    data = pd.DataFrame({
+        'page_type': ['article'],
+        'clicks': [1000],
+    })
+
+    with pytest.raises(ValueError):
+
+        calculate_minimum_potential_clicks(
+            data,
+            relative_threshold=0.001,
+            absolute_threshold=absolute_threshold,
         )
 
 
@@ -567,6 +635,8 @@ def test_combined_estimates_select_smallest():
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -588,53 +658,59 @@ def test_combined_estimates_threshold_before_selection():
 
     data = pd.DataFrame([
         make_estimate_record(
-            ml_expected_ctr=0.02001,
+            impressions=2000,
+            clicks=40,
+            potential_clicks=60.0,
+            historical_expected_ctr=0.04,
+            ml_expected_ctr=0.03,
         ),
     ])
 
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
 
-    assert row['minimum_potential_clicks'] == 1
+    assert row['minimum_potential_clicks'] == 25
 
     assert bool(row['statistical_eligible'])
     assert bool(row['historical_eligible'])
     assert not bool(row['ml_eligible'])
 
     assert row['estimation_method'] == 'Historical'
-    assert row['expected_ctr'] == pytest.approx(0.03)
-    assert row['potential_clicks'] == pytest.approx(100.0)
+    assert row['expected_ctr'] == pytest.approx(0.04)
+    assert row['potential_clicks'] == pytest.approx(40.0)
 
 
 # Include all analyzed pages when calculating the page-type threshold.
 def test_combined_threshold_uses_all_analyzed_pages():
 
     data = pd.DataFrame([
-        make_estimate_record(
-            ml_expected_ctr=0.0205,
-        ),
+        make_estimate_record(),
         make_estimate_record(
             landing_page='https://example.com/b',
-            impressions=100000,
-            clicks=9800,
-            CTR=0.098,
+            impressions=1000000,
+            clicks=59800,
+            CTR=0.0598,
             avg_position=20.0,
-            expected_ctr=0.098,
+            expected_ctr=0.0598,
             potential_clicks=0.0,
             opportunity_status='outside_ctr_focus',
             evidence_of_gap=False,
-            historical_expected_ctr=0.098,
-            ml_expected_ctr=0.098,
+            historical_expected_ctr=0.0598,
+            ml_expected_ctr=0.0598,
         ),
     ])
 
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     rows = result.set_index('landing_page')
@@ -642,8 +718,8 @@ def test_combined_threshold_uses_all_analyzed_pages():
     first = rows.loc['https://example.com/a']
     second = rows.loc['https://example.com/b']
 
-    assert first['minimum_potential_clicks'] == 10
-    assert second['minimum_potential_clicks'] == 10
+    assert first['minimum_potential_clicks'] == 60
+    assert second['minimum_potential_clicks'] == 60
 
     assert not bool(first['ml_eligible'])
     assert first['estimation_method'] == 'Historical'
@@ -666,6 +742,8 @@ def test_combined_estimates_independent_eligibility():
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -698,6 +776,8 @@ def test_combined_estimates_positive_gap_required():
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -723,6 +803,8 @@ def test_combined_estimates_full_coverage_required():
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -740,16 +822,20 @@ def test_combined_estimates_no_eligible_method():
 
     data = pd.DataFrame([
         make_estimate_record(
-            expected_ctr=0.02001,
-            potential_clicks=0.1,
-            historical_expected_ctr=0.02002,
-            ml_expected_ctr=0.02003,
+            impressions=1000,
+            clicks=20,
+            expected_ctr=0.03,
+            potential_clicks=10.0,
+            historical_expected_ctr=0.035,
+            ml_expected_ctr=0.04,
         ),
     ])
 
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -784,6 +870,8 @@ def test_combined_estimates_position_limit(position):
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -806,6 +894,8 @@ def test_combined_estimates_conditional_position():
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -829,6 +919,8 @@ def test_combined_estimates_tie_breaking():
     result = combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     row = result.iloc[0]
@@ -850,9 +942,178 @@ def test_combined_estimates_preserve_original_data():
     combine_ctr_estimates(
         data,
         relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
     )
 
     pd.testing.assert_frame_equal(
         data,
         original,
     )
+
+
+# Reject insufficient CTR improvement even with enough potential clicks.
+def test_combined_estimates_minimum_ctr_improvement():
+
+    data = pd.DataFrame([
+        make_estimate_record(
+            impressions=100000,
+            clicks=2000,
+            potential_clicks=3000.0,
+            historical_expected_ctr=0.03,
+            ml_expected_ctr=0.024,
+        ),
+    ])
+
+    result = combine_ctr_estimates(
+        data,
+        relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
+    )
+
+    row = result.iloc[0]
+
+    assert bool(row['statistical_eligible'])
+    assert bool(row['historical_eligible'])
+    assert not bool(row['ml_eligible'])
+
+    assert row['estimation_method'] == 'Historical'
+    assert row['potential_clicks'] == pytest.approx(1000.0)
+
+
+# Verify the absolute click threshold boundary for every method.
+@pytest.mark.parametrize(
+    'expected_rate, eligible',
+    [
+        (0.044, False),
+        (0.045, True),
+        (0.046, True),
+    ],
+)
+def test_combined_estimates_absolute_click_boundary(
+    expected_rate,
+    eligible,
+):
+
+    data = pd.DataFrame([
+        make_estimate_record(
+            impressions=1000,
+            clicks=20,
+            expected_ctr=expected_rate,
+            potential_clicks=1000 * expected_rate - 20,
+            historical_expected_ctr=expected_rate,
+            ml_expected_ctr=expected_rate,
+        ),
+    ])
+
+    result = combine_ctr_estimates(
+        data,
+        relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
+    )
+
+    row = result.iloc[0]
+
+    assert bool(row['statistical_eligible']) == eligible
+    assert bool(row['historical_eligible']) == eligible
+    assert bool(row['ml_eligible']) == eligible
+    assert bool(row['combined_eligible']) == eligible
+
+
+# Verify the minimum CTR improvement boundary for every method.
+@pytest.mark.parametrize(
+    'expected_rate, eligible',
+    [
+        (0.0249, False),
+        (0.0250, True),
+        (0.0251, True),
+    ],
+)
+def test_combined_estimates_ctr_improvement_boundary(
+    expected_rate,
+    eligible,
+):
+
+    data = pd.DataFrame([
+        make_estimate_record(
+            expected_ctr=expected_rate,
+            potential_clicks=10000 * expected_rate - 200,
+            historical_expected_ctr=expected_rate,
+            ml_expected_ctr=expected_rate,
+        ),
+    ])
+
+    result = combine_ctr_estimates(
+        data,
+        relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
+    )
+
+    row = result.iloc[0]
+
+    assert bool(row['statistical_eligible']) == eligible
+    assert bool(row['historical_eligible']) == eligible
+    assert bool(row['ml_eligible']) == eligible
+    assert bool(row['combined_eligible']) == eligible
+
+
+# Verify that the minimum CTR improvement is configurable.
+def test_combined_estimates_configurable_ctr_improvement():
+
+    data = pd.DataFrame([
+        make_estimate_record(),
+    ])
+
+    first = combine_ctr_estimates(
+        data,
+        relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.005,
+    )
+
+    second = combine_ctr_estimates(
+        data,
+        relative_threshold=0.001,
+        absolute_threshold=25,
+        minimum_ctr_improvement=0.01,
+    )
+
+    assert first.iloc[0]['estimation_method'] == 'Machine Learning'
+    assert second.iloc[0]['estimation_method'] == 'Historical'
+
+    assert first.iloc[0]['potential_clicks'] == pytest.approx(50.0)
+    assert second.iloc[0]['potential_clicks'] == pytest.approx(100.0)
+
+
+# Reject invalid minimum CTR improvement thresholds.
+@pytest.mark.parametrize(
+    'minimum_ctr_improvement',
+    [
+        -0.005,
+        1.1,
+        True,
+        '0.005',
+        None,
+        float('nan'),
+        float('inf'),
+    ],
+)
+def test_invalid_minimum_ctr_improvement(
+    minimum_ctr_improvement,
+):
+
+    data = pd.DataFrame([
+        make_estimate_record(),
+    ])
+
+    with pytest.raises(ValueError):
+
+        combine_ctr_estimates(
+            data,
+            relative_threshold=0.001,
+            absolute_threshold=25,
+            minimum_ctr_improvement=minimum_ctr_improvement,
+        )

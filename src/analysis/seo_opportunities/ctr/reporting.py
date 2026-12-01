@@ -295,6 +295,13 @@ def _glossary_sections(analysis, summary, device_summary, order):
                 'individual page CTR percentages.',
             ),
             (
+                'Display Precision',
+                'CTR values are displayed with one decimal place. '
+                'Display formatting does not reduce the precision of '
+                'underlying calculations or eligibility decisions. '
+                'Small nonzero CTR values may appear as 0.0%.',
+            ),
+            (
                 'Position',
                 'Average position of the topmost result for the site or '
                 'page in a Google Search impression. Summary Position is '
@@ -306,10 +313,10 @@ def _glossary_sections(analysis, summary, device_summary, order):
                 'The smallest eligible CTR estimate that is strictly '
                 'greater than the observed page CTR. Statistical, Historical '
                 'and Machine Learning estimates are evaluated independently. '
-                'Estimates that do not meet the minimum potential clicks '
-                'threshold are excluded before selecting the smallest '
-                'eligible estimate. Device reports use statistical '
-                'estimates only and do not apply this dynamic threshold.',
+                'Each estimate must satisfy the minimum potential clicks '
+                'and minimum CTR improvement thresholds before selection. '
+                'Device reports use statistical estimates only and do not '
+                'apply these additional thresholds.',
             ),
             (
                 'Estimation Method',
@@ -401,27 +408,39 @@ def _glossary_sections(analysis, summary, device_summary, order):
             ),
             (
                 'Minimum Potential Clicks',
-                'A dynamic eligibility threshold calculated separately '
-                'for each page type. Total actual clicks from all analyzed '
-                'pages of that type during the User Date Range are '
-                'multiplied by the configured minimum potential clicks '
-                'ratio, rounded upward to the nearest integer, with a '
-                'minimum threshold of one click. The ratio is configurable '
-                'in config/config.toml. Each estimation method must meet '
+                'The effective minimum potential clicks threshold is the '
+                'greater of the configured absolute minimum and the '
+                'page-type relative threshold. The relative threshold is '
+                'calculated by multiplying total actual clicks from all '
+                'analyzed pages of that type during the User Date Range '
+                'by the configured ratio and rounding upward. '
+                'Both parameters are configurable in config/config.toml. '
+                'Each estimation method must meet the effective threshold '
+                'independently before estimate selection. This rule applies '
+                'only to the all-devices report and is a prioritization '
+                'rule, not a statistical significance threshold.',
+            ),
+            (
+                'Minimum CTR Improvement',
+                'The minimum absolute difference between an estimated '
+                'CTR and the observed page CTR. The default threshold '
+                'is 0.5 percentage points, represented as 0.005 in '
+                'config/config.toml. Each estimation method must satisfy '
                 'this threshold independently before estimate selection. '
-                'This threshold applies only to the all-devices report '
-                'and is a configurable prioritization rule, not a '
-                'statistical significance threshold.',
+                'This rule applies only to the all-devices report. '
+                'It is a practical prioritization threshold, not a '
+                'statistical significance test.',
             ),
             (
                 'Opportunity Identification',
                 'A page is eligible when at least one estimation method '
-                'satisfies its eligibility requirements and meets the '
-                'dynamic minimum potential clicks threshold. Estimates '
-                'below this threshold are excluded before selecting the '
-                'smallest remaining eligible CTR estimate. Every eligible '
-                'opportunity is included without an automatic cumulative '
-                'coverage cutoff.',
+                'satisfies its method-specific eligibility requirements, '
+                'the effective minimum potential clicks threshold and '
+                'the minimum CTR improvement threshold. Estimates that '
+                'fail any applicable requirement are excluded before '
+                'selecting the smallest remaining eligible CTR estimate. '
+                'Every eligible opportunity is included without an '
+                'automatic cumulative coverage cutoff.',
             ),
             (
                 'Opportunity Ordering',
@@ -703,9 +722,8 @@ def write_ctr_workbook(
     entry(26, 'Position', position, position)
 
     for colname in ('B', 'C'):
-
-        sheet[f'{colname}25'].number_format = '0.00%'
-        sheet[f'{colname}26'].number_format = '0.00'
+        sheet[f'{colname}25'].number_format = '0.0%'
+        sheet[f'{colname}26'].number_format = '0.0'
 
     sheet.merge_cells('A28:C28')
 
@@ -743,7 +761,7 @@ def write_ctr_workbook(
     )
 
     for colname in ('B', 'C'):
-        sheet[f'{colname}33'].number_format = '0.00%'
+        sheet[f'{colname}33'].number_format = '0.0%'
 
     sheet.merge_cells('A35:C35')
 

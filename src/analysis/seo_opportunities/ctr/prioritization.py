@@ -15,10 +15,11 @@ def validate_coverage_target(value):
     return float(value)
 
 
-# Calculate a dynamic minimum click potential for each page type.
+# Calculate the effective minimum click potential for each page type.
 def calculate_minimum_potential_clicks(
     analysis,
     relative_threshold,
+    absolute_threshold,
 ):
 
     if (
@@ -28,6 +29,14 @@ def calculate_minimum_potential_clicks(
     ):
         raise ValueError(
             "Relative threshold must be greater than 0 and at most 1."
+        )
+
+    if (
+        type(absolute_threshold) is not int
+        or absolute_threshold < 1
+    ):
+        raise ValueError(
+            "Absolute threshold must be a positive integer."
         )
 
     clicks = pd.to_numeric(
@@ -48,18 +57,29 @@ def calculate_minimum_potential_clicks(
 
     minimum_potential = np.ceil(
         page_type_clicks * relative_threshold
-    ).clip(lower=1)
+    ).clip(lower=absolute_threshold)
 
     return minimum_potential.astype(int)
 
 
-# Select the smallest valid CTR estimate that meets the dynamic threshold.
+# Select the smallest valid CTR estimate that meets all opportunity thresholds.
 def combine_ctr_estimates(
     analysis,
     minimum_effective_peers=3.0,
     *,
     relative_threshold,
+    absolute_threshold,
+    minimum_ctr_improvement,
 ):
+
+    if (
+        type(minimum_ctr_improvement) not in (int, float)
+        or not math.isfinite(minimum_ctr_improvement)
+        or not 0 <= minimum_ctr_improvement <= 1
+    ):
+        raise ValueError(
+            "Minimum CTR improvement must be between 0 and 1."
+        )
 
     required_columns = {
         "page_type",
@@ -165,13 +185,23 @@ def combine_ctr_estimates(
         errors="coerce",
     )
 
-    # Calculate the dynamic minimum potential for each page.
+    # Calculate the effective minimum potential for each page.
     minimum_potential = calculate_minimum_potential_clicks(
         result,
         relative_threshold=relative_threshold,
+        absolute_threshold=absolute_threshold,
     )
 
     result["minimum_potential_clicks"] = minimum_potential
+
+    result["minimum_ctr_improvement"] = minimum_ctr_improvement
+
+    # Calculate absolute CTR improvements independently for each method.
+    statistical_gap = statistical_ctr - actual_ctr
+
+    historical_gap = historical_ctr - actual_ctr
+
+    ml_gap = ml_ctr - actual_ctr
 
     # Calculate additional click potential independently for each method.
     statistical_potential = (
@@ -186,6 +216,10 @@ def combine_ctr_estimates(
         impressions * ml_ctr - clicks
     )
 
+    # Allow negligible floating-point differences at threshold boundaries.
+    ctr_tolerance = 1e-12
+    click_tolerance = 1e-9
+
     # Validate statistical opportunities independently.
     statistical_eligible = (
         valid_page
@@ -195,7 +229,12 @@ def combine_ctr_estimates(
         & result["statistical_evidence_of_gap"].eq(True)
         & np.isfinite(effective_peers)
         & effective_peers.ge(minimum_effective_peers)
-        & statistical_potential.ge(minimum_potential)
+        & statistical_gap.ge(
+            minimum_ctr_improvement - ctr_tolerance
+        )
+        & statistical_potential.ge(
+            minimum_potential - click_tolerance
+        )
     )
 
     # Validate historical opportunities independently.
@@ -205,7 +244,12 @@ def combine_ctr_estimates(
         & historical_ctr.between(0.0, 1.0)
         & historical_ctr.gt(actual_ctr)
         & historical_coverage.eq(1.0)
-        & historical_potential.ge(minimum_potential)
+        & historical_gap.ge(
+            minimum_ctr_improvement - ctr_tolerance
+        )
+        & historical_potential.ge(
+            minimum_potential - click_tolerance
+        )
     )
 
     # Validate machine learning opportunities independently.
@@ -215,7 +259,12 @@ def combine_ctr_estimates(
         & ml_ctr.between(0.0, 1.0)
         & ml_ctr.gt(actual_ctr)
         & ml_coverage.eq(1.0)
-        & ml_potential.ge(minimum_potential)
+        & ml_gap.ge(
+            minimum_ctr_improvement - ctr_tolerance
+        )
+        & ml_potential.ge(
+            minimum_potential - click_tolerance
+        )
     )
 
     result["statistical_eligible"] = statistical_eligible
@@ -271,7 +320,12 @@ def combine_ctr_estimates(
     # Keep combined eligibility separate from statistical evidence.
     result["combined_eligible"] = (
         has_opportunity
-        & result["potential_clicks"].ge(minimum_potential)
+        & result["potential_clicks"].ge(
+            minimum_potential - click_tolerance
+        )
+        & result["ctr_gap"].ge(
+            minimum_ctr_improvement - ctr_tolerance
+        )
     )
 
     result["opportunity_status"] = "review"

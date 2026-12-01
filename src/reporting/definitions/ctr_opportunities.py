@@ -44,7 +44,7 @@ def columns(*items):
             key=name,
             title=name,
             kind=kinds.get(name, 'text'),
-            precision=3 if name in CTR_FIELDS else None,
+            precision=1 if name in CTR_FIELDS else None,
         )
         for name in items
     )
@@ -52,26 +52,26 @@ def columns(*items):
 
 ACTION_FIELDS = (
     'Pages',
+    'Position',
+    'Impressions',
+    'Clicks',
+    'CTR',
     'Expected CTR',
     'Estimation Method',
     'Potential Extra Clicks',
     'Cumulative Coverage',
-    'Clicks',
-    'Impressions',
-    'CTR',
-    'Position',
 )
 
 
 DEVICE_FIELDS = (
     'Pages',
+    'Position',
+    'Impressions',
+    'Clicks',
+    'CTR',
     'Expected CTR',
     'Potential Extra Clicks',
     'Cumulative Coverage',
-    'Clicks',
-    'Impressions',
-    'CTR',
-    'Position',
 )
 
 

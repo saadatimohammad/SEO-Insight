@@ -37,6 +37,14 @@ minimum_historical_impressions = 10
 # 0.001 represents 0.1% of actual clicks during the evaluation period.
 minimum_potential_clicks_ratio = 0.001
 
+# Absolute minimum additional click potential for each opportunity.
+# The effective threshold is the maximum of the absolute and relative thresholds.
+minimum_potential_clicks_absolute = 25
+
+# Minimum absolute difference between expected CTR and actual CTR.
+# 0.005 represents an improvement of 0.5 percentage points.
+minimum_ctr_improvement = 0.005
+
 # Keep false for standard article anchors.
 preserve_hash_routes = false
 

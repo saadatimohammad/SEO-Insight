@@ -276,6 +276,27 @@ def main(
             "must be greater than 0."
         )
 
+    # Load and validate the absolute minimum click potential.
+    minimum_potential_clicks_absolute = settings[
+        "minimum_potential_clicks_absolute"
+    ]
+
+    if (
+        type(minimum_potential_clicks_absolute) is not int
+        or minimum_potential_clicks_absolute < 1
+    ):
+
+        raise ValueError(
+            "ctr_opportunities.minimum_potential_clicks_absolute "
+            "must be a positive integer."
+        )
+
+    # Load and validate the minimum absolute CTR improvement.
+    minimum_ctr_improvement = validate_ratio(
+        settings["minimum_ctr_improvement"],
+        "ctr_opportunities.minimum_ctr_improvement",
+    )
+
     source = DATASETS["pages"]["cleaned_path"]
 
     if not source.is_file():
@@ -369,15 +390,27 @@ def main(
         analysis,
         minimum_effective_peers=minimum_effective_peers,
         relative_threshold=minimum_potential_clicks_ratio,
+        absolute_threshold=minimum_potential_clicks_absolute,
+        minimum_ctr_improvement=minimum_ctr_improvement,
     )
 
-    # Report the configured ratio and calculated page-type thresholds.
+    # Report the configured opportunity thresholds.
     print(
         f"\nMinimum potential clicks ratio: "
         f"{minimum_potential_clicks_ratio:.4%}"
     )
 
-    print("\nMinimum potential clicks by page type:")
+    print(
+        f"Absolute minimum potential clicks: "
+        f"{minimum_potential_clicks_absolute:,}"
+    )
+
+    print(
+        f"Minimum CTR improvement: "
+        f"{minimum_ctr_improvement * 100:g} percentage points"
+    )
+
+    print("\nEffective minimum potential clicks by page type:")
 
     page_type_thresholds = (
         analysis.groupby(
