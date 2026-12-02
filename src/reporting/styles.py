@@ -1,12 +1,105 @@
 """Shared Excel appearance; change this module for all Excel reports."""
 
+from datetime import date, datetime
+
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from src.reporting.formatters import readable_url
 
 
-# Apply shared worksheet layout and column widths.
+# Return the approximate displayed Excel value without changing the source value.
+def get_display_text(cell, column):
+
+    value = cell.value
+
+    if value is None:
+        return ''
+
+    precision = (
+        column.precision
+        if column.precision is not None
+        else 1
+    )
+
+    if isinstance(value, bool):
+        return str(value).upper()
+
+    if isinstance(value, (int, float)):
+
+        if column.kind == 'percent':
+            return f'{value:.{precision}f}%'
+
+        if column.kind == 'integer':
+            return f'{value:,.0f}'
+
+        if column.kind == 'decimal':
+            return f'{value:.{precision}f}'
+
+        if cell.number_format == '#,##0':
+            return f'{value:,.0f}'
+
+    if isinstance(value, datetime):
+        return value.strftime('%Y-%m-%d %H:%M:%S')
+
+    if isinstance(value, date):
+        return value.strftime('%Y-%m-%d')
+
+    return str(value)
+
+
+# Calculate the longest visible line of a displayed value.
+def get_display_length(text):
+
+    return max(
+        (len(line) for line in text.splitlines()),
+        default=0,
+    )
+
+
+# Calculate column width using displayed values and configured limits.
+def calculate_column_width(sheet, column, index, options):
+
+    if column.width is not None:
+        return column.width
+
+    min_width = options.get('min_width', 5)
+    max_width = options.get('max_width', 70)
+    padding = options.get('width_padding', 2)
+
+    if column.kind == 'url':
+        max_width = min(
+            max_width,
+            options.get('url_width', 68),
+        )
+
+    content_width = get_display_length(str(column.title))
+
+    for cells in sheet.iter_cols(
+        min_col=index,
+        max_col=index,
+        min_row=2,
+    ):
+        for cell in cells:
+
+            display_text = get_display_text(cell, column)
+
+            content_width = max(
+                content_width,
+                get_display_length(display_text),
+            )
+
+    return min(
+        max_width,
+        max(
+            min_width,
+            content_width + padding,
+        ),
+    )
+
+
+# Apply shared worksheet layout and dynamic column widths.
 def style_sheet(sheet, columns, options):
+
     sheet.sheet_view.rightToLeft = False
     sheet.freeze_panes = None
     sheet.row_dimensions[1].height = 27
@@ -17,41 +110,28 @@ def style_sheet(sheet, columns, options):
         cell.alignment = Alignment(vertical='center')
 
     for index, column in enumerate(columns, 1):
-        if column.kind == 'url':
-            width = column.width or options.get('url_width', 68)
-        else:
-            content_lengths = [len(str(column.title))]
 
-            for cells in sheet.iter_cols(
-                min_col=index,
-                max_col=index,
-                min_row=2,
-            ):
-                for cell in cells:
-                    if cell.value is not None:
-                        content_lengths.append(len(str(cell.value)))
+        width = calculate_column_width(
+            sheet,
+            column,
+            index,
+            options,
+        )
 
-            width = min(
-                options.get('max_width', 70),
-                max(
-                    options.get('min_width', 10),
-                    max(content_lengths) + 2,
-                ),
-            )
-
-            if column.width is not None:
-                width = column.width
-
-        sheet.column_dimensions[get_column_letter(index)].width = width
+        sheet.column_dimensions[
+            get_column_letter(index)
+        ].width = width
 
 
 # Build a numeric display format with the requested precision.
 def decimal_format(precision):
+
     return '0' if precision == 0 else '0.' + '0' * precision
 
 
 # Apply formatting without modifying numeric source values.
 def style_data_cell(cell, column, options):
+
     cell.alignment = Alignment(
         vertical='top',
         wrap_text=(

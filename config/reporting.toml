@@ -1,7 +1,19 @@
 # Central display defaults for current and future Excel reports.
 # No BI exporter is enabled. CTR sheet columns live in definitions/ctr_opportunities.py.
+
 [excel]
+
+# Maximum width for URL columns.
 url_width = 68
-min_width = 10
+
+# Minimum width for dynamically sized columns.
+min_width = 5
+
+# Maximum width for non-URL columns.
 max_width = 70
+
+# Additional space for readability.
+width_padding = 2
+
+# Hyperlink font color.
 hyperlink_color = "0563C1"
