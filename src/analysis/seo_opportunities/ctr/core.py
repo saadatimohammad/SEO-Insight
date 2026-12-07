@@ -106,7 +106,9 @@ def estimate_expected_ctr(target_page, target_position, history, bandwidth):
                 "benchmark_ctr_low": float("nan"), "benchmark_ctr_high": float("nan")}
     rates = peers[clicks].to_numpy(dtype=float) / peers[impressions].to_numpy(dtype=float)
     expected = float(np.dot(weights, rates) / total)
-    effective_pages = float(total ** 2 / np.dot(weights, weights))
+    # Normalize weights to prevent numerical underflow.
+    normalized_weights = weights / total
+    effective_pages = float(1.0 / np.dot(normalized_weights, normalized_weights))
     # This variance describes dispersion between peer pages, not a formal confidence interval.
     variance = float(np.dot(weights, (rates - expected) ** 2) / total)
     standard_error = math.sqrt(variance / effective_pages) if effective_pages > 1 else float("nan")
