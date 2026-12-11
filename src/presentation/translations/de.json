@@ -1,0 +1,521 @@
+{
+    "priority": "Prioritätsrang",
+    "common": {
+        "metric": "Kennzahl",
+        "value": "Wert",
+        "term": "Begriff",
+        "definition": "Definition",
+        "method": "Methode",
+        "description": "Beschreibung",
+        "column": "Spalte",
+        "meaning": "Bedeutung",
+        "calculation": "Berechnung",
+        "interpretation": "Interpretation",
+        "setting": "Einstellung",
+        "topic": "Thema",
+        "not_available": "Nicht verfügbar",
+        "not_supplied": "Nicht bereitgestellt",
+        "date_range": "{start} - {end}",
+        "historical_date_range": "{start} bis {end}",
+        "count_of_total": "{count:,} von {total:,}"
+    },
+    "sheets": {
+        "summary": "Zusammenfassung",
+        "opportunities": "Potenziale",
+        "mobile_opportunities": "Mobile Potenziale",
+        "desktop_opportunities": "Desktop-Potenziale",
+        "all_pages": "Alle Seiten",
+        "methodology_glossary": "Methodik & Glossar"
+    },
+    "columns": {
+        "best_rank_comparable_historical_ctr": "Beste historische CTR bei ähnlichem Rang",
+        "ctr": "CTR",
+        "ctr_difference_vs_expected": "CTR-Abweichung vom Erwartungswert",
+        "ctr_difference_vs_historical_median": "CTR-Abweichung vom historischen Median",
+        "ctr_difference_vs_ml": "CTR-Abweichung von ML",
+        "ctr_difference_vs_same_type": "CTR-Abweichung vom Seitentyp",
+        "ctr_difference_vs_site": "CTR-Abweichung von der Website",
+        "clicks": "Klicks",
+        "cumulative_coverage": "Kumulierte Abdeckung",
+        "estimation_method": "Schätzmethode",
+        "expected_ctr": "Erwartete CTR",
+        "expected_ctr_historical_peers": "Erwartete CTR (historische Vergleichsseiten)",
+        "first_seen_date": "Erstmals erfasst am",
+        "historical_expected_ctr": "Historisch erwartete CTR",
+        "historical_maximum_ctr": "Historische maximale CTR",
+        "historical_median_ctr": "Historische Median-CTR",
+        "historical_minimum_ctr": "Historische minimale CTR",
+        "impressions": "Impressionen",
+        "last_seen_date": "Zuletzt erfasst am",
+        "ml_actual_ctr": "Tatsächliche ML-CTR",
+        "ml_expected_ctr": "Erwartete ML-CTR",
+        "ml_impression_coverage": "ML-Impressionsabdeckung",
+        "page_type": "Seitentyp",
+        "pages": "Seiten",
+        "position": "Position",
+        "potential_extra_clicks": "Potenzielle zusätzliche Klicks",
+        "rank_comparable_windows": "Zeiträume mit ähnlichem Rang",
+        "reference_model": "Referenzmodell",
+        "same_type_ctr": "CTR desselben Seitentyps",
+        "same_type_rank_matched_peer_ctr": "CTR rangähnlicher Seiten desselben Typs",
+        "site_rank_matched_peer_ctr": "CTR rangähnlicher Seiten der Website",
+        "valid_historical_windows": "Gültige historische Zeiträume"
+    },
+    "methods": {
+        "statistical": "Statistisch",
+        "historical": "Historisch",
+        "machine_learning": "Machine Learning"
+    },
+    "page_types": {
+        "product": "Produkt",
+        "category": "Kategorie",
+        "article": "Artikel",
+        "other": "Sonstige"
+    },
+    "reference_models": {
+        "same_type": "Gleicher Typ",
+        "general": "Allgemein",
+        "insufficient": "Unzureichend"
+    },
+    "messages": {
+        "no_opportunities": "Keine geeigneten Potenziale gefunden.",
+        "no_device_data": "Keine Gerätedaten zur Analyse bereitgestellt.",
+        "no_device_opportunities": "Keine geeigneten Potenziale in den bereitgestellten Gerätedaten gefunden."
+    },
+    "opportunities": {
+        "sections": {
+            "report_information": "BERICHTSINFORMATIONEN",
+            "ctr_improvement_opportunities": "CTR-VERBESSERUNGSPOTENZIALE",
+            "opportunity_pages_performance": "LEISTUNG DER POTENZIALSEITEN",
+            "website_impact": "AUSWIRKUNG AUF DIE WEBSITE",
+            "metrics_definitions": "KENNZAHLEN & DEFINITIONEN",
+            "methodology_assumptions": "METHODIK & ANNAHMEN"
+        },
+        "summary": {
+            "user_date_range": "Gewählter Zeitraum",
+            "historical_date_range": "Historischer Zeitraum",
+            "actual_performance": "Tatsächliche Leistung",
+            "estimated_performance": "Geschätzte Leistung",
+            "device_scope": "Geräteumfang",
+            "article_pages": "Artikelseiten",
+            "category_pages": "Kategorieseiten",
+            "product_pages": "Produktseiten",
+            "other_pages": "Sonstige Seiten",
+            "total_pages": "Seiten insgesamt",
+            "actual_performance_description": "Im gewählten Zeitraum gemessen",
+            "estimated_performance_description": "CTR-Verbesserungsszenario auf Basis ausgewählter geeigneter CTR-Schätzungen",
+            "all_devices": "Alle Geräte (ohne Gerätetrennung)",
+            "coverage_note": "Alle geeigneten CTR-Verbesserungspotenziale werden angezeigt. Es gibt keine automatische Abdeckungsgrenze; der SEO-Manager entscheidet, welche Seiten priorisiert werden.",
+            "opportunity_impact_note": "Bei unveränderten Impressionen könnte eine bessere CTR zusätzliche Klicks auf allen identifizierten Potenzialseiten erzeugen.",
+            "website_impact_note": "Die geschätzten zusätzlichen Klicks der Potenzialseiten zeigen deren mögliche Auswirkung auf die Gesamtleistung der Website bei unveränderten Website-Impressionen."
+        },
+        "glossary": {
+            "report_information": {
+                "user_date_range": {
+                    "title": "Gewählter Zeitraum",
+                    "definition": "Der vom Nutzer gewählte Zeitraum zur Bewertung der tatsächlichen organischen Suchleistung und zur Identifikation von CTR-Verbesserungspotenzialen."
+                },
+                "historical_date_range": {
+                    "title": "Historischer Zeitraum",
+                    "definition": "Die Tage vor dem gewählten Zeitraum dienen als historische Referenz für statistische Vergleiche, Modelltraining und historische Ersatzschätzungen. Rollierende historische Merkmale können auch Beobachtungen früherer Tage innerhalb des Auswertungszeitraums nutzen."
+                },
+                "actual_performance": {
+                    "title": "Tatsächliche Leistung",
+                    "definition": "Beobachtete organische Google-Klicks, Impressionen, CTR und Position im gewählten Zeitraum."
+                },
+                "estimated_performance": {
+                    "title": "Geschätzte Leistung",
+                    "definition": "Ein hypothetisches CTR-Verbesserungsszenario für den gewählten Zeitraum auf Basis der ausgewählten geeigneten Schätzung. Impressionen und Position bleiben konstant; dies ist keine Prognose zukünftiger Besucherzahlen."
+                }
+            },
+            "metrics_definitions": {
+                "pages": {
+                    "title": "Seiten",
+                    "definition": "Landingpage-URL aus der Google Search Console; durch Anklicken der URL wird die Seite geöffnet."
+                },
+                "clicks": {
+                    "title": "Klicks",
+                    "definition": "Anzahl der Klicks auf Google-Suchergebnisse, die im gewählten Zeitraum zur Website führten, gemäß Google Search Console."
+                },
+                "impressions": {
+                    "title": "Impressionen",
+                    "definition": "Anzahl der Einblendungen eines Links zur Website in Google-Suchergebnissen im gewählten Zeitraum gemäß den Sichtbarkeits- und Zählregeln der Search Console für Suchfunktionen."
+                },
+                "ctr_click_through_rate": {
+                    "title": "CTR (Klickrate)",
+                    "definition": "Anteil der Impressionen, die zu Klicks führen: Klicks / Impressionen × 100. Bei Seitengruppen werden die Gesamtklicks durch die Gesamtimpressionen geteilt; einzelne Seiten-CTR-Werte werden nicht gemittelt."
+                },
+                "display_precision": {
+                    "title": "Anzeigegenauigkeit",
+                    "definition": "CTR-Werte werden mit einer Nachkommastelle angezeigt. Die Formatierung verringert nicht die Genauigkeit der Berechnungen oder Auswahlentscheidungen. Kleine positive CTR-Werte können als 0,0 % erscheinen."
+                },
+                "position": {
+                    "title": "Position",
+                    "definition": "Durchschnittliche Position des obersten Ergebnisses der Website oder Seite bei einer Google-Suchimpression. Die Position in der Zusammenfassung wird nach Impressionen gewichtet; kleinere Zahlen bedeuten üblicherweise bessere Positionen."
+                },
+                "expected_ctr": {
+                    "title": "Erwartete CTR",
+                    "definition": "Die kleinste geeignete CTR-Schätzung, die strikt über der beobachteten Seiten-CTR liegt. Statistische, historische und Machine-Learning-Schätzungen werden unabhängig bewertet. Jede Schätzung muss vor der Auswahl die Mindestschwellen für potenzielle Klicks und CTR-Verbesserung erfüllen. Geräteberichte verwenden nur statistische Schätzungen ohne diese zusätzlichen Schwellen."
+                },
+                "estimation_method": {
+                    "title": "Schätzmethode",
+                    "definition": "Die Methode der ausgewählten erwarteten CTR: statistisch, historisch oder Machine Learning. Bei identischen geeigneten Schätzungen gilt diese Reihenfolge."
+                },
+                "potential_extra_clicks": {
+                    "title": "Potenzielle zusätzliche Klicks",
+                    "definition": "Positive Differenz zwischen geschätzten Klicks bei der ausgewählten erwarteten CTR und beobachteten Klicks im gewählten Zeitraum bei unveränderten Impressionen. Dies ist ein geschätztes Szenario, kein garantiertes Ergebnis."
+                },
+                "cumulative_coverage": {
+                    "title": "Kumulierte Abdeckung",
+                    "definition": "Fortlaufende Summe potenzieller zusätzlicher Klicks geteilt durch deren Gesamtsumme über alle geeigneten Potenziale, absteigend nach Potenzial sortiert. Der Nutzer wählt die gewünschte Abdeckungsgrenze selbst."
+                },
+                "mobile_desktop_opportunities": {
+                    "title": "Mobile / Desktop-Potenziale",
+                    "definition": "Unabhängige statistische Geräteanalysen, sofern passende Geräteexporte vorliegen. Ihre Ergebnisse dürfen nicht zum Bericht für alle Geräte addiert werden."
+                }
+            },
+            "methodology_assumptions": {
+                "statistical_method": {
+                    "title": "Statistische Methode",
+                    "definition": "Schätzt die CTR anhand historischer Beobachtungen anderer Seiten mit vergleichbaren Suchpositionen. Seiten mit ähnlicheren Positionen erhalten mehr Gewicht. Die Zielseite wird aus ihrer eigenen Vergleichsgruppe ausgeschlossen."
+                },
+                "statistical_eligibility": {
+                    "title": "Statistische Eignung",
+                    "definition": "Erfordert eine gültige positive CTR-Lücke, ausreichend effektive historische Vergleichsseiten und die Erfüllung der statistischen Evidenzschwelle. Diese Prüfungen bestimmen nicht die Eignung anderer Schätzmethoden."
+                },
+                "historical_method": {
+                    "title": "Historische Methode",
+                    "definition": "Verwendet für jeden Auswertungstag die impressionsgewichtete CTR derselben Seite aus den vorhergehenden 84 Kalendertagen. Die aktuelle und zukünftige Beobachtungen werden aus der historischen Berechnung ausgeschlossen."
+                },
+                "historical_fallback": {
+                    "title": "Historische Ersatzschätzung",
+                    "definition": "Wenn keine nutzbare historische Seiten-CTR vorliegt, wird die impressionsgewichtete CTR des Seitentyps aus den Referenzdaten vor der Auswertung verwendet. Ist diese nicht verfügbar, wird die gesamte historische CTR dieser Referenzdaten genutzt. Ersatzschätzungen bilden nicht die eigene Seitenhistorie ab."
+                },
+                "machine_learning_model": {
+                    "title": "Machine-Learning-Modell",
+                    "definition": "Ein HistGradientBoostingRegressor, trainiert mit täglichen Beobachtungen vor dem Auswertungszeitraum. Merkmale umfassen aktuelle Impressionen und Position, Seitentyp, Kalenderinformationen und rollierende historische Merkmale über 28, 84, 182 und 364 Kalendertage."
+                },
+                "daily_estimation": {
+                    "title": "Tägliche Schätzung",
+                    "definition": "Historische und Machine-Learning-Schätzungen werden für verfügbare tägliche Beobachtungen im gewählten Auswertungszeitraum erstellt. Erwartete tägliche Klicks werden auf Seitenebene aggregiert, wodurch impressionsgewichtete CTR-Schätzungen entstehen."
+                },
+                "historical_and_ml_eligibility": {
+                    "title": "Historische und ML-Eignung",
+                    "definition": "Jede Methode erfordert eine endliche erwartete CTR zwischen null und eins, eine strikt positive CTR-Lücke und vollständige Abdeckung der Seitenimpressionen im Auswertungszeitraum. Diese Lücken werden nicht auf statistische Signifikanz geprüft."
+                },
+                "position_requirements": {
+                    "title": "Positionsanforderungen",
+                    "definition": "Der Bericht für alle Geräte berücksichtigt Seiten mit einer durchschnittlichen Position zwischen 1 und 15. Potenziale bis Position 10 sind primär; oberhalb von 10 bis 15 sind sie bedingt geeignet."
+                },
+                "minimum_potential_clicks": {
+                    "title": "Mindestpotenzial an Klicks",
+                    "definition": "Die effektive Mindestschwelle für potenzielle Klicks ist der größere Wert aus dem konfigurierten absoluten Minimum und der relativen Schwelle des Seitentyps. Letztere ergibt sich aus den tatsächlichen Gesamtklicks aller analysierten Seiten dieses Typs im gewählten Zeitraum, multipliziert mit dem konfigurierten Verhältnis und aufgerundet. Beide Parameter sind in config/config.toml konfigurierbar. Jede Schätzmethode muss die effektive Schwelle vor der Auswahl unabhängig erfüllen. Diese Regel gilt nur für den Bericht für alle Geräte und dient der Priorisierung, nicht der statistischen Signifikanzprüfung."
+                },
+                "minimum_ctr_improvement": {
+                    "title": "Minimale CTR-Verbesserung",
+                    "definition": "Die minimale absolute Differenz zwischen geschätzter und beobachteter Seiten-CTR. Standardmäßig beträgt die Schwelle 0,5 Prozentpunkte, dargestellt als 0.005 in config/config.toml. Jede Schätzmethode muss diese Schwelle vor der Auswahl unabhängig erfüllen. Diese Regel gilt nur für den Bericht für alle Geräte. Sie dient der praktischen Priorisierung und ist kein statistischer Signifikanztest."
+                },
+                "opportunity_identification": {
+                    "title": "Identifikation von Potenzialen",
+                    "definition": "Eine Seite ist geeignet, wenn mindestens eine Schätzmethode ihre methodenspezifischen Anforderungen, die effektive Mindestschwelle für potenzielle Klicks und die minimale CTR-Verbesserung erfüllt. Schätzungen, die eine geltende Anforderung verfehlen, werden vor Auswahl der kleinsten verbleibenden geeigneten CTR-Schätzung ausgeschlossen. Alle geeigneten Potenziale werden ohne automatische kumulative Abdeckungsgrenze aufgenommen."
+                },
+                "opportunity_ordering": {
+                    "title": "Sortierung der Potenziale",
+                    "definition": "Seiten werden absteigend nach potenziellen zusätzlichen Klicks sortiert. Die kumulierte Abdeckung ermöglicht dem SEO-Manager eine eigene Priorisierung."
+                },
+                "model_interpretation": {
+                    "title": "Modellinterpretation",
+                    "definition": "Die Schätzungen identifizieren mögliche CTR-Verbesserungspotenziale unter beobachteten Suchbedingungen. Sie belegen weder kausale Effekte noch erreichbare Verbesserungen oder garantierte zukünftige Klicks."
+                },
+                "estimation_assumptions": {
+                    "title": "Schätzannahmen",
+                    "definition": "Die geschätzte Leistung hält Impressionen und Position konstant und wendet die ausgewählte CTR-Schätzung auf den gewählten Zeitraum an. Sie ist keine Zukunftsprognose."
+                },
+                "device_reports": {
+                    "title": "Geräteberichte",
+                    "definition": "Mobile und Desktop werden bei verfügbaren Gerätedaten unabhängig anhand statistischer Vergleiche analysiert. Historische und Machine-Learning-Schätzungen fließen nur in die Potenzialanalyse für alle Geräte ein."
+                }
+            }
+        }
+    },
+    "performance": {
+        "sections": {
+            "analysis_overview": "Analyseübersicht",
+            "column_dictionary": "Spaltenglossar",
+            "reading_notes": "Lesehinweise"
+        },
+        "overview": {
+            "evaluation_start": "Auswertungsbeginn",
+            "evaluation_end": "Auswertungsende",
+            "evaluation_days": "Auswertungstage",
+            "historical_window_length_days": "Historische Zeitraumsdauer (Tage)",
+            "historical_window_method": "Methode der historischen Zeiträume",
+            "historical_minimum_impressions": "Historische Mindestimpressionen",
+            "rank_similarity_tolerance": "Toleranz der Rangähnlichkeit",
+            "minimum_rank_matched_peer_pages": "Mindestanzahl rangähnlicher Vergleichsseiten",
+            "site_ctr": "Website-CTR",
+            "historical_estimation_window": "Historischer Schätzzeitraum",
+            "historical_estimation_fallback": "Historische Ersatzschätzung",
+            "ml_model": "ML-Modell",
+            "ml_training_scope": "ML-Trainingsumfang",
+            "ml_evaluation_scope": "ML-Auswertungsumfang",
+            "ml_estimation_method": "ML-Schätzmethode",
+            "ml_historical_feature_windows": "Historische ML-Merkmalszeiträume"
+        },
+        "glossary": {
+            "pages": {
+                "title": "Seiten",
+                "meaning": "Landingpage-URL",
+                "calculation": "URL nach Qualitätsfilterung",
+                "interpretation": "Eine Zeile pro Seite mit Impressionen im Auswertungszeitraum."
+            },
+            "position": {
+                "title": "Position",
+                "meaning": "Aktuelle durchschnittliche Suchposition",
+                "calculation": "Impressionsgewichtete Durchschnittsposition",
+                "interpretation": "Eine kleinere Positionszahl bedeutet in der Regel einen besseren Rang."
+            },
+            "impressions": {
+                "title": "Impressionen",
+                "meaning": "Impressionen im Auswertungszeitraum",
+                "calculation": "Summe der Seitenimpressionen",
+                "interpretation": "Beobachtete Impressionen."
+            },
+            "clicks": {
+                "title": "Klicks",
+                "meaning": "Klicks im Auswertungszeitraum",
+                "calculation": "Summe der Seitenklicks",
+                "interpretation": "Beobachtete Klicks."
+            },
+            "ctr": {
+                "title": "CTR",
+                "meaning": "Aktuelle Klickrate der Seite",
+                "calculation": "Klicks / Impressionen",
+                "interpretation": "CTR über den gesamten Auswertungszeitraum."
+            },
+            "expected_ctr_historical_peers": {
+                "title": "Erwartete CTR (historische Vergleichsseiten)",
+                "meaning": "Statistische CTR-Schätzung anhand anderer Seiten",
+                "calculation": "Historische Vergleichs-CTR, gewichtet nach Rangähnlichkeit und Impressionen",
+                "interpretation": "Schließt die Zielseite aus ihrer Vergleichsgruppe aus; keine Zukunftsprognose."
+            },
+            "historical_expected_ctr": {
+                "title": "Historisch erwartete CTR",
+                "meaning": "CTR-Schätzung anhand rollierender historischer Leistung",
+                "calculation": "Tägliche impressionsgewichtete CTR der vorhergehenden 84 Kalendertage, aggregiert anhand der Impressionen im Auswertungszeitraum",
+                "interpretation": "Wenn keine Seitenhistorie verfügbar ist, wird zunächst die historische CTR des Seitentyps und dann die gesamte historische CTR verwendet. Ersatzreferenzen nutzen Daten vor der Auswertung. Diese Schätzung ist weder ein historischer Median noch ein garantiertes Verbesserungsziel oder eine Zukunftsprognose."
+            },
+            "ml_expected_ctr": {
+                "title": "Erwartete ML-CTR",
+                "meaning": "CTR-Schätzung durch das Modell HistGradientBoostingRegressor",
+                "calculation": "Summe geschätzter täglicher Klicks geteilt durch abgedeckte Impressionen",
+                "interpretation": "Nutzt verfügbare tägliche Beobachtungen im Auswertungszeitraum und historische Merkmale, die ohne aktuelle oder zukünftige Beobachtungen berechnet wurden. Eine diagnostische Schätzung, kein garantiertes Verbesserungsziel und keine Zukunftsprognose."
+            },
+            "page_type": {
+                "title": "Seitentyp",
+                "meaning": "Klassifikation der Seite",
+                "calculation": "URL-Regeln: Produkt, Kategorie, Artikel oder Sonstige",
+                "interpretation": "Abhängig von den konfigurierten URL-Mustern."
+            },
+            "first_seen_date": {
+                "title": "Erstmals erfasst am",
+                "meaning": "Erstes beobachtetes Datum dieser Seite",
+                "calculation": "Frühestes Datum mit positiven Impressionen in den bereitgestellten bereinigten Daten",
+                "interpretation": "Nicht unbedingt das Veröffentlichungsdatum."
+            },
+            "last_seen_date": {
+                "title": "Zuletzt erfasst am",
+                "meaning": "Letztes beobachtetes Datum dieser Seite",
+                "calculation": "Spätestes Datum mit positiven Impressionen in den bereitgestellten bereinigten Daten",
+                "interpretation": "Nicht unbedingt der letzte Tag der Indexierung."
+            },
+            "historical_minimum_ctr": {
+                "title": "Historische minimale CTR",
+                "meaning": "Niedrigste CTR eines historischen Zeitraums",
+                "calculation": "Minimale CTR über gültige historische Zeiträume",
+                "interpretation": "Alle historischen Ränge werden berücksichtigt."
+            },
+            "historical_median_ctr": {
+                "title": "Historische Median-CTR",
+                "meaning": "Typische CTR eines historischen Zeitraums",
+                "calculation": "Median der CTR gültiger historischer Zeiträume",
+                "interpretation": "Nicht die CTR aller zusammengefassten historischen Impressionen."
+            },
+            "historical_maximum_ctr": {
+                "title": "Historische maximale CTR",
+                "meaning": "Höchste CTR eines historischen Zeitraums",
+                "calculation": "Maximale CTR über gültige historische Zeiträume",
+                "interpretation": "Keine garantiert wiederholbare CTR."
+            },
+            "best_rank_comparable_historical_ctr": {
+                "title": "Beste historische CTR bei ähnlichem Rang",
+                "meaning": "Beste historische CTR bei ähnlicher Position",
+                "calculation": "Höchste historische Zeitraum-CTR innerhalb von ±2 Positionen zur aktuellen Position",
+                "interpretation": "Nur gültige historische Zeiträume mit vergleichbarem Rang."
+            },
+            "valid_historical_windows": {
+                "title": "Gültige historische Zeiträume",
+                "meaning": "Anzahl gültiger historischer Zeiträume",
+                "calculation": "Vollständige, nicht überlappende Zeiträume, die die Mindestimpressionsregel erfüllen",
+                "interpretation": "Jeder Zeitraum hat dieselbe Länge wie der Auswertungszeitraum."
+            },
+            "rank_comparable_windows": {
+                "title": "Zeiträume mit ähnlichem Rang",
+                "meaning": "Historische Zeiträume mit ähnlichem Rang",
+                "calculation": "Gültige Zeiträume innerhalb von ±2 Positionen zur aktuellen Position",
+                "interpretation": "Teilmenge gültiger historischer Zeiträume."
+            },
+            "same_type_ctr": {
+                "title": "CTR desselben Seitentyps",
+                "meaning": "CTR aller Seiten desselben Typs",
+                "calculation": "Gesamtklicks desselben Typs / Gesamtimpressionen desselben Typs",
+                "interpretation": "Schließt diese Seite ein; berücksichtigt keine Rangunterschiede."
+            },
+            "ctr_difference_vs_same_type": {
+                "title": "CTR-Abweichung vom Seitentyp",
+                "meaning": "Aktuelle CTR im Vergleich zur CTR desselben Seitentyps",
+                "calculation": "CTR − CTR desselben Seitentyps",
+                "interpretation": "Positiv bedeutet über dem aggregierten Wert desselben Typs; nicht rangbereinigt."
+            },
+            "same_type_rank_matched_peer_ctr": {
+                "title": "CTR rangähnlicher Seiten desselben Typs",
+                "meaning": "CTR anderer Seiten desselben Typs mit ähnlichem Rang",
+                "calculation": "Gesamtklicks der Vergleichsseiten / Gesamtimpressionen; Rang innerhalb von ±2 Positionen",
+                "interpretation": "Schließt die Zielseite aus; leer bei zu wenigen Vergleichsseiten."
+            },
+            "site_rank_matched_peer_ctr": {
+                "title": "CTR rangähnlicher Seiten der Website",
+                "meaning": "CTR anderer Website-Seiten mit ähnlichem Rang",
+                "calculation": "Gesamtklicks der Vergleichsseiten / Gesamtimpressionen; Rang innerhalb von ±2 Positionen",
+                "interpretation": "Alle Seitentypen; ohne Zielseite; leer bei zu wenigen Vergleichsseiten."
+            },
+            "ctr_difference_vs_site": {
+                "title": "CTR-Abweichung von der Website",
+                "meaning": "Aktuelle CTR im Vergleich zur gesamten Website-CTR",
+                "calculation": "CTR − Website-CTR",
+                "interpretation": "Website-CTR basiert auf allen analysierten Seiten; nicht rangbereinigt."
+            },
+            "reference_model": {
+                "title": "Referenzmodell",
+                "meaning": "Verwendete historische Vergleichsreferenz",
+                "calculation": "Gleicher Typ, allgemein oder unzureichend",
+                "interpretation": "Unzureichend bedeutet, dass keine hinreichend gestützte statistische erwartete CTR vorliegt."
+            },
+            "ctr_difference_vs_expected": {
+                "title": "CTR-Abweichung vom Erwartungswert",
+                "meaning": "Aktuelle CTR im Vergleich zur statistischen Erwartung",
+                "calculation": "CTR − erwartete CTR (historische Vergleichsseiten)",
+                "interpretation": "Positiv bedeutet über der statistischen Schätzung; kein Kausalitätsnachweis."
+            },
+            "ml_actual_ctr": {
+                "title": "Tatsächliche ML-CTR",
+                "meaning": "Beobachtete CTR im ML-Auswertungsumfang",
+                "calculation": "Abgedeckte tatsächliche Klicks / abgedeckte Impressionen",
+                "interpretation": "Verwendet genau dieselben Beobachtungen wie die erwartete ML-CTR. Kann bei unvollständiger Abdeckung von der CTR des Gesamtzeitraums abweichen."
+            },
+            "ctr_difference_vs_ml": {
+                "title": "CTR-Abweichung von ML",
+                "meaning": "Beobachtete CTR im Vergleich zur ML-Schätzung",
+                "calculation": "Tatsächliche ML-CTR − erwartete ML-CTR",
+                "interpretation": "Positiv bedeutet über der ML-Schätzung, negativ darunter. Ausgedrückt in Prozentpunkten; kein Nachweis einer erreichbaren Steigerung."
+            },
+            "ml_impression_coverage": {
+                "title": "ML-Impressionsabdeckung",
+                "meaning": "Anteil der durch ML abgedeckten Auswertungsimpressionen",
+                "calculation": "Abgedeckte Impressionen / gesamte Auswertungsimpressionen",
+                "interpretation": "Vollständige Abdeckung bedeutet, dass alle Impressionen des Auswertungszeitraums in der ML-Schätzung enthalten sind. Bei teilweiser Abdeckung fehlen einige Impressionen. Null bedeutet keine abgedeckten Impressionen."
+            },
+            "ctr_difference_vs_historical_median": {
+                "title": "CTR-Abweichung vom historischen Median",
+                "meaning": "Aktuelle CTR im Vergleich zur historischen Median-CTR",
+                "calculation": "CTR − historische Median-CTR",
+                "interpretation": "Positiv bedeutet eine höhere aktuelle CTR; direkte Differenz der Raten."
+            }
+        },
+        "reading_notes": {
+            "historical_windows": {
+                "title": "Historische Zeiträume",
+                "meaning": "Nicht überlappende Zeiträume ausschließlich vor der Auswertung.",
+                "calculation": "Jeder umfasst dieselbe Anzahl von Tagen wie die Auswertung.",
+                "interpretation": "Fehlende oder impressionsarme Zeiträume werden nicht als CTR von null behandelt."
+            },
+            "historical_ctr_estimation": {
+                "title": "Historische CTR-Schätzung",
+                "meaning": "Rollierende CTR über die vorhergehenden 84 Kalendertage.",
+                "calculation": "Für jeden Auswertungstag separat berechnet und anhand abgedeckter Impressionen aggregiert.",
+                "interpretation": "Unterscheidet sich von den nicht überlappenden historischen Zeiträumen für minimale, mediane und maximale CTR."
+            },
+            "historical_fallback": {
+                "title": "Historische Ersatzschätzung",
+                "meaning": "Wird verwendet, wenn keine nutzbare rollierende historische Seiten-CTR vorliegt.",
+                "calculation": "Verwendet die Seitentyp-CTR vor der Auswertung, danach die gesamte historische CTR.",
+                "interpretation": "Ersatzschätzungen bilden nicht die eigene Seitenhistorie ab."
+            },
+            "rank_matching": {
+                "title": "Rangabgleich",
+                "meaning": "Seiten oder Zeiträume innerhalb von ±2 Durchschnittspositionen.",
+                "calculation": "Die Position wird nach Impressionen gewichtet.",
+                "interpretation": "Die Schwelle von ±2 ist eine Modellregel, keine statistische Konstante."
+            },
+            "rate_differences": {
+                "title": "Ratendifferenzen",
+                "meaning": "Beobachtete CTR minus Referenz-CTR.",
+                "calculation": "Als numerische Anteile gespeichert; als Prozentwerte formatiert.",
+                "interpretation": "Beispielsweise wird 5 % − 2 % als 3,0 % angezeigt; dies sind 3 Prozentpunkte, keine relative Veränderung von 150 %."
+            },
+            "display_precision": {
+                "title": "Anzeigegenauigkeit",
+                "meaning": "CTR-Werte und Ratendifferenzen werden mit einer Nachkommastelle angezeigt.",
+                "calculation": "Die Anzeigeformatierung verringert nicht die Genauigkeit der zugrunde liegenden Berechnungen.",
+                "interpretation": "Kleine von null verschiedene Raten oder Differenzen können als 0,0 % erscheinen."
+            },
+            "machine_learning": {
+                "title": "Machine Learning",
+                "meaning": "HistGradientBoostingRegressor, trainiert mit täglichen historischen Beobachtungen.",
+                "calculation": "Nutzt aktuelle Impressionen, Position, Seitentyp, Kalendermerkmale und rollierende historische Merkmale über 28, 84, 182 und 364 Kalendertage.",
+                "interpretation": "Liefert ergänzende erwartete CTR-Schätzungen, keine garantierten Verbesserungsziele."
+            },
+            "ml_comparison": {
+                "title": "ML-Vergleich",
+                "meaning": "Tatsächliche und erwartete ML-CTR verwenden identische Beobachtungen.",
+                "calculation": "Die CTR-Abweichung von ML wird nur über abgedeckte tägliche Beobachtungen berechnet.",
+                "interpretation": "ML-Schätzungen für Teilzeiträume nicht direkt mit der CTR des Gesamtzeitraums vergleichen."
+            },
+            "ml_coverage": {
+                "title": "ML-Abdeckung",
+                "meaning": "Tägliche Beobachtungen innerhalb des Auswertungszeitraums werden verwendet.",
+                "calculation": "Die Abdeckung misst den Anteil der Auswertungsimpressionen, die in ML-Schätzungen enthalten sind.",
+                "interpretation": "Eine geringere Abdeckung bedeutet, dass die ML-Schätzung einen kleineren Anteil des Auswertungszeitraums repräsentiert."
+            },
+            "estimation_methods": {
+                "title": "Schätzmethoden",
+                "meaning": "Statistische, historische und Machine-Learning-Schätzungen werden unabhängig angezeigt.",
+                "calculation": "Jede Methode liefert eine andere CTR-Referenz unter beobachteten Suchbedingungen.",
+                "interpretation": "Die Schätzungen belegen weder kausale Effekte noch garantiert erreichbare Verbesserungen."
+            },
+            "performance_report_scope": {
+                "title": "Umfang des Leistungsberichts",
+                "meaning": "Enthält alle analysierten Seiten mit positiven Impressionen.",
+                "calculation": "Die absoluten und relativen Mindestschwellen für potenzielle Klicks sowie die minimale CTR-Verbesserung werden in diesem Bericht nicht angewendet.",
+                "interpretation": "Eignung und Priorisierung von Potenzialen werden separat im CTR-Potenzialbericht behandelt."
+            },
+            "no_data": {
+                "title": "Keine Daten",
+                "meaning": "Leere Felder bedeuten unzureichende oder nicht verfügbare Evidenz.",
+                "calculation": "Leere Felder nicht als 0 % interpretieren.",
+                "interpretation": "Die Anzahl historischer Zeiträume und die ML-Impressionsabdeckung können berechtigterweise null sein."
+            }
+        },
+        "overview_values": {
+            "historical_window_method": "Nicht überlappend, rückwärts ab Auswertungsbeginn abgegrenzt",
+            "rank_similarity_tolerance": "±2 Positionen (konfigurierte Analyseregel)",
+            "historical_estimation_window": "Vorhergehende 84 Kalendertage für jede Auswertungsbeobachtung",
+            "historical_estimation_fallback": "Seitentyp-CTR vor der Auswertung, danach gesamte historische CTR",
+            "ml_model": "HistGradientBoostingRegressor",
+            "ml_training_scope": "Geeignete tägliche historische Beobachtungen vor Auswertungsbeginn",
+            "ml_evaluation_scope": "Verfügbare tägliche Beobachtungen im Auswertungszeitraum",
+            "ml_estimation_method": "Tägliche CTR-Schätzung anhand historischer Merkmale und beobachteter Suchbedingungen, aggregiert nach Impressionen",
+            "ml_historical_feature_windows": "28, 84, 182 und 364 Kalendertage"
+        }
+    }
+}
