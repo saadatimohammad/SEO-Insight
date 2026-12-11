@@ -3,6 +3,8 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
+from config.settings import get_report_language
+
 from config.settings import (
     DATASETS,
     PROJECT_ROOT,
@@ -250,10 +252,7 @@ def main(
     # The user chooses their own cumulative coverage cutoff.
     target = None
 
-    language = settings.get(
-        "report_language",
-        "en",
-    )
+    language = get_report_language()
 
     minimum_effective_peers = float(
         settings.get("minimum_effective_peers", 3)

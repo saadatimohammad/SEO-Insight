@@ -1,8 +1,9 @@
 
 """CTR-specific report data adapter. Excel layout lives under src.reporting."""
 
-from pathlib import Path
+from config.paths import PROJECT_ROOT
 import tomllib
+import re
 import pandas as pd
 
 from src.analysis.seo_opportunities.ctr.benchmark import (
@@ -475,11 +476,7 @@ def _glossary_sections(analysis, summary, device_summary, order):
 # Load Excel reporting options.
 def _options():
 
-    path = (
-        Path(__file__).resolve().parents[4]
-        / 'config'
-        / 'reporting.toml'
-    )
+    path = PROJECT_ROOT / 'config' / 'reporting.toml'
 
     if not path.exists():
         return {}
@@ -499,13 +496,29 @@ def write_ctr_workbook(
     device_summary=None,
 ):
 
-    from openpyxl.styles import Font, PatternFill, Alignment
+    from openpyxl.styles import Font, PatternFill
+    from dataclasses import replace
+    from src.reporting.styles import get_cell_alignment
     from src.data.schemas import col
 
     device_reports = device_reports or {}
     device_summary = device_summary or {}
 
-    writer = excel_report(_options())
+    writer = excel_report(_options(), language=language)
+    translate = writer.translate
+
+    # Resolve translated summary labels.
+    def summary_text(key):
+        return translate(f'opportunities.summary.{key}')
+
+    # Resolve translated section headings.
+    def section_text(key):
+        return translate(f'opportunities.sections.{key}')
+
+    # Resolve translated column titles.
+    def column_text(label):
+        key = re.sub(r'[^a-z0-9]+', '_', label.lower()).strip('_')
+        return translate(f'columns.{key}')
 
     if selected.empty and not {
         'potential_clicks',
@@ -575,18 +588,29 @@ def write_ctr_workbook(
     counts = _count_types(selected)
     analyzed_counts = _count_types(analysis)
 
-    period = _period(summary)
+    start = summary.get('evaluation_start')
+    end = summary.get('evaluation_end')
+
+    period = (
+        translate('common.date_range', start=start, end=end)
+        if start and end
+        else translate('common.not_available')
+    )
 
     historical_start = summary.get('historical_start')
     historical_end = summary.get('historical_end')
 
     historical_range = (
-        f'{historical_start} to {historical_end}'
+        translate(
+            'common.historical_date_range',
+            start=historical_start,
+            end=historical_end,
+        )
         if historical_start and historical_end
-        else 'Not available'
+        else translate('common.not_available')
     )
 
-    sheet = writer.workbook.create_sheet('Summary', 0)
+    sheet = writer.create_sheet(translate('sheets.summary'))
 
     sheet.column_dimensions['A'].width = 39
     sheet.column_dimensions['B'].width = 41
@@ -637,24 +661,23 @@ def write_ctr_workbook(
             if isinstance(value, int):
                 cell.number_format = '#,##0'
 
-    heading(1, 'REPORT INFORMATION')
-    titles(2, 'Metric', 'Value')
+    heading(1, translate('opportunities.sections.report_information'))
+    titles(2, translate('common.metric'), translate('common.value'))
 
-    entry(3, 'User Date Range', period)
-    entry(4, 'Historical Date Range', historical_range)
-    entry(5, 'Actual Performance', 'Measured during User Date Range')
+    entry(3, translate('opportunities.summary.user_date_range'), period)
+    entry(4, translate('opportunities.summary.historical_date_range'), historical_range)
+    entry(5, translate('opportunities.summary.actual_performance'), translate('opportunities.summary.actual_performance_description'))
 
     entry(
         6,
-        'Estimated Performance',
-        'CTR improvement scenario based on '
-        'selected eligible CTR estimates',
+        translate('opportunities.summary.estimated_performance'),
+        translate('opportunities.summary.estimated_performance_description'),
     )
 
-    heading(8, 'CTR IMPROVEMENT OPPORTUNITIES')
-    titles(9, 'Metric', 'Value')
+    heading(8, translate('opportunities.sections.ctr_improvement_opportunities'))
+    titles(9, translate('common.metric'), translate('common.value'))
 
-    entry(10, 'Device Scope', 'All Devices (not device-segmented)')
+    entry(10, translate('opportunities.summary.device_scope'), translate('opportunities.summary.all_devices'))
 
     for row, label in [
         (12, 'Article'),
@@ -665,17 +688,25 @@ def write_ctr_workbook(
 
         entry(
             row,
-            ('Other' if label == 'Others' else label) + ' Pages',
-            f'{counts[label]:,} of {analyzed_counts[label]:,}',
+            summary_text(('other' if label == 'Others' else label.lower()) + '_pages'),
+            translate(
+                'common.count_of_total',
+                count=counts[label],
+                total=analyzed_counts[label],
+            ),
         )
 
     entry(
         16,
-        'Total Pages',
-        f'{len(selected):,} of {len(analysis):,}',
+        translate('opportunities.summary.total_pages'),
+        translate(
+            'common.count_of_total',
+            count=len(selected),
+            total=len(analysis),
+        ),
     )
 
-    entry(17, 'Potential Extra Clicks', extra_clicks)
+    entry(17, translate('columns.potential_extra_clicks'), extra_clicks)
 
     sheet['A16'].font = Font(bold=True)
     sheet['B16'].font = Font(bold=True)
@@ -685,32 +716,30 @@ def write_ctr_workbook(
     sheet.merge_cells('A19:C19')
 
     sheet['A19'] = (
-        'All eligible CTR improvement opportunities are shown. '
-        'No automatic coverage cutoff is applied; the SEO manager '
-        'chooses which pages to prioritize.'
+        translate('opportunities.summary.coverage_note')
     )
 
-    heading(21, 'OPPORTUNITY PAGES PERFORMANCE', 3)
+    heading(21, translate('opportunities.sections.opportunity_pages_performance'), 3)
 
     titles(
         22,
-        'Metric',
-        'Actual Performance',
-        'Estimated Performance',
+        translate('common.metric'),
+        translate('opportunities.summary.actual_performance'),
+        translate('opportunities.summary.estimated_performance'),
     )
 
     entry(
         23,
-        'Clicks',
+        translate('columns.clicks'),
         current_clicks,
         current_clicks + extra_clicks,
     )
 
-    entry(24, 'Impressions', impressions, impressions)
+    entry(24, translate('columns.impressions'), impressions, impressions)
 
     entry(
         25,
-        'CTR',
+        translate('columns.ctr'),
         current_clicks / impressions if impressions else None,
         (
             (current_clicks + extra_clicks) / impressions
@@ -719,7 +748,7 @@ def write_ctr_workbook(
         ),
     )
 
-    entry(26, 'Position', position, position)
+    entry(26, translate('columns.position'), position, position)
 
     for colname in ('B', 'C'):
         sheet[f'{colname}25'].number_format = '0.0%'
@@ -728,30 +757,28 @@ def write_ctr_workbook(
     sheet.merge_cells('A28:C28')
 
     sheet['A28'] = (
-        'Assuming impressions remain unchanged, improving CTR '
-        'could generate additional clicks across all identified '
-        'opportunity pages.'
+        translate('opportunities.summary.opportunity_impact_note')
     )
 
-    heading(30, 'WEBSITE IMPACT', 3)
+    heading(30, translate('opportunities.sections.website_impact'), 3)
 
     titles(
         31,
-        'Metric',
-        'Actual Performance',
-        'Estimated Performance',
+        translate('common.metric'),
+        translate('opportunities.summary.actual_performance'),
+        translate('opportunities.summary.estimated_performance'),
     )
 
     entry(
         32,
-        'Clicks',
+        translate('columns.clicks'),
         site_clicks,
         site_clicks + extra_clicks,
     )
 
     entry(
         33,
-        'CTR',
+        translate('columns.ctr'),
         site_clicks / site_impressions if site_impressions else None,
         (
             (site_clicks + extra_clicks) / site_impressions
@@ -766,14 +793,12 @@ def write_ctr_workbook(
     sheet.merge_cells('A35:C35')
 
     sheet['A35'] = (
-        'The estimated additional clicks from opportunity pages '
-        'show their potential impact on overall website performance, '
-        'with website impressions unchanged.'
+        translate('opportunities.summary.website_impact_note')
     )
 
     for row in (19, 28, 35):
 
-        sheet.cell(row, 1).alignment = Alignment(
+        sheet.cell(row, 1).alignment = get_cell_alignment(writer.options,
             wrap_text=True,
             vertical='center',
         )
@@ -782,7 +807,7 @@ def write_ctr_workbook(
 
     for row in (5, 6):
 
-        sheet.cell(row, 2).alignment = Alignment(
+        sheet.cell(row, 2).alignment = get_cell_alignment(writer.options,
             wrap_text=True,
             vertical='center',
         )
@@ -831,30 +856,57 @@ def write_ctr_workbook(
             else DEVICE_FIELDS
         )
 
+        definition = table_definition(name, fields)
+
+        definition = replace(
+            definition,
+            name=translate(
+                'sheets.' + name.lower().replace(' ', '_')
+            ),
+            columns=tuple(
+                replace(
+                    column,
+                    title=column_text(column.title),
+                )
+                for column in definition.columns
+            ),
+        )
+
+        for record in records:
+            method = record.get('Estimation Method')
+            if method:
+                record['Estimation Method'] = translate(
+                    'methods.' + method.lower().replace(' ', '_')
+                )
+
         device_sheet = writer.table(
-            table_definition(name, fields),
+            definition,
             records,
         )
 
         if not records:
 
             if name == 'Opportunities':
-                device_sheet['A2'] = 'No eligible opportunities found.'
+                device_sheet['A2'] = translate('messages.no_opportunities')
 
             elif frame is None:
                 device_sheet['A2'] = (
-                    'No device data supplied for analysis.'
+                    translate('messages.no_device_data')
                 )
 
             else:
                 device_sheet['A2'] = (
-                    'No eligible opportunities found '
-                    'in the supplied device data.'
+                    translate('messages.no_device_opportunities')
                 )
 
-    glossary = writer.workbook.create_sheet(
-        'Methodology & Glossary'
-    )
+        if not records:
+            device_sheet['A2'].alignment = get_cell_alignment(
+                writer.options,
+                wrap_text=True,
+            )
+
+            device_sheet.row_dimensions[2].height = 45
+    glossary = writer.create_sheet(translate('sheets.methodology_glossary'))
 
     glossary.column_dimensions['A'].width = 37
     glossary.column_dimensions['B'].width = 110
@@ -878,7 +930,11 @@ def write_ctr_workbook(
             end_column=2,
         )
 
-        glossary.cell(r, 1, section_name).font = Font(
+        glossary.cell(
+            r, 1, section_text(
+                re.sub(r'[^a-z0-9]+', '_', section_name.lower()).strip('_')
+            )
+        ).font = Font(
             bold=True,
             color=navy,
             size=12,
@@ -901,17 +957,32 @@ def write_ctr_workbook(
             labels = ('Method', 'Description')
 
         for c, title in enumerate(labels, 1):
-            glossary.cell(r, c, title).font = Font(bold=True)
+            glossary.cell(r, c, translate('common.' + title.lower())).font = Font(bold=True)
 
         r += 1
 
         for label, description in items:
 
+            section_key = re.sub(
+                r'[^a-z0-9]+', '_', section_name.lower()
+            ).strip('_')
+
+            item_key = re.sub(
+                r'[^a-z0-9]+', '_', label.lower()
+            ).strip('_')
+
+            translation_key = (
+                f'opportunities.glossary.{section_key}.{item_key}'
+            )
+
+            label = translate(translation_key + '.title')
+            description = translate(translation_key + '.definition')
+
             glossary.cell(r, 1, label)
 
             cell = glossary.cell(r, 2, description)
 
-            cell.alignment = Alignment(
+            cell.alignment = get_cell_alignment(writer.options,
                 wrap_text=True,
                 vertical='center',
             )
@@ -922,5 +993,28 @@ def write_ctr_workbook(
             )
 
             r += 1
+
+    # Apply language-aware alignment to custom worksheets.
+    for custom_sheet in (sheet, glossary):
+
+        for row in custom_sheet.iter_rows():
+
+            for cell in row:
+
+                if cell.value is None:
+                    continue
+
+                kind = (
+                    'decimal'
+                    if isinstance(cell.value, (int, float))
+                    else 'text'
+                )
+
+                cell.alignment = get_cell_alignment(
+                    writer.options,
+                    kind=kind,
+                    vertical=cell.alignment.vertical or 'center',
+                    wrap_text=bool(cell.alignment.wrap_text),
+                )
 
     return writer.save(output_path)

@@ -1,15 +1,14 @@
 
-from pathlib import Path
+
 import tomllib
 import math
+
+from config.paths import PROJECT_ROOT
 
 
 # ============================================================
 # 1. CONSTANTS AND DATASET REGISTRY
 # ============================================================
-
-# Define the project root directory.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # Define the main data directories.
 DATA_DIR = PROJECT_ROOT / "data"
@@ -59,6 +58,34 @@ def load_config():
     with CONFIG_FILE.open("rb") as file:
         return tomllib.load(file)
 
+# Resolve the shared report language with legacy configuration support.
+def get_report_language(config=None):
+
+    from src.presentation.localization import (
+        DEFAULT_LANGUAGE,
+        normalize_language,
+        available_languages,
+    )
+
+    if config is None:
+        config = load_config()
+
+    reporting = config.get("reporting", {})
+    legacy = config.get("ctr_opportunities", {})
+
+    language = reporting.get(
+        "report_language",
+        legacy.get("report_language", DEFAULT_LANGUAGE),
+    )
+
+    language = normalize_language(language)
+
+    if language not in available_languages():
+        raise ValueError(
+            f"Report language is not installed: {language}"
+        )
+
+    return language
 
 # Validate a positive integer configuration value.
 def validate_positive_integer(value, name):

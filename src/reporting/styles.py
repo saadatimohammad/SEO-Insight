@@ -97,17 +97,66 @@ def calculate_column_width(sheet, column, index, options):
     )
 
 
+# Apply the configured worksheet reading direction.
+def apply_sheet_direction(sheet, options):
+
+    sheet.sheet_view.rightToLeft = options.get(
+        'right_to_left',
+        False,
+    )
+
+
+# Create language-aware alignment while preserving URL and numeric direction.
+def get_cell_alignment(
+    options,
+    *,
+    kind='text',
+    vertical='top',
+    wrap_text=False,
+):
+
+    right_to_left = options.get('right_to_left', False)
+
+    if kind == 'url':
+
+        horizontal = 'left'
+        reading_order = 1
+
+    elif kind in ('integer', 'decimal', 'percent', 'date', 'datetime'):
+
+        horizontal = 'right'
+        reading_order = 1
+
+    else:
+
+        horizontal = 'right' if right_to_left else 'left'
+        reading_order = 2 if right_to_left else 1
+
+    return Alignment(
+        horizontal=horizontal,
+        vertical=vertical,
+        wrap_text=wrap_text,
+        readingOrder=reading_order,
+    )
+
+
 # Apply shared worksheet layout and dynamic column widths.
 def style_sheet(sheet, columns, options):
 
-    sheet.sheet_view.rightToLeft = False
+    apply_sheet_direction(sheet, options)
+
     sheet.freeze_panes = None
     sheet.row_dimensions[1].height = 27
 
     for cell in sheet[1]:
+
         cell.fill = PatternFill(fill_type=None)
         cell.font = Font(bold=True)
-        cell.alignment = Alignment(vertical='center')
+
+        cell.alignment = get_cell_alignment(
+            options,
+            vertical='center',
+        )
 
     for index, column in enumerate(columns, 1):
 
@@ -132,7 +181,20 @@ def decimal_format(precision):
 # Apply formatting without modifying numeric source values.
 def style_data_cell(cell, column, options):
 
-    cell.alignment = Alignment(
+    kind = column.kind
+
+    if isinstance(cell.value, (date, datetime)):
+        kind = 'date'
+
+    elif isinstance(cell.value, (int, float)) and not isinstance(
+        cell.value, bool
+    ):
+        if kind == 'text':
+            kind = 'decimal'
+
+    cell.alignment = get_cell_alignment(
+        options,
+        kind=kind,
         vertical='top',
         wrap_text=(
             column.kind == 'text'

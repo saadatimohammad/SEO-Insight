@@ -1,6 +1,12 @@
-"""One entry point for Excel reporting; future exporters can use the same data contracts."""
+"""Shared reporting engine."""
+
 from src.reporting.exporters.excel import ExcelExporter
 
 
-def excel_report(options=None):
-    return ExcelExporter(options)
+# Create an Excel exporter with the selected report language.
+def excel_report(options=None, *, language='en'):
+
+    return ExcelExporter(
+        options,
+        language=language,
+    )

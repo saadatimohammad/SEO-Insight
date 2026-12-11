@@ -3,6 +3,8 @@
 
 import pandas as pd
 
+from config.settings import get_report_language
+
 from config.settings import (
     DATASETS,
     PROJECT_ROOT,
@@ -24,10 +26,12 @@ from src.reporting.exporters.excel import (
     write_performance_glossary,
 )
 
-from src.reporting.definitions.ctr_performance import (
-    definition,
-    PERCENT,
-    glossary_sections,
+from src.reporting.definitions.ctr_performance import PERCENT
+
+from src.reporting.definitions.performance_localization import (
+    localized_definition,
+    localized_records,
+    localized_glossary,
 )
 
 from run_ctr_ml import main as run_ctr_ml
@@ -131,6 +135,8 @@ def main(
         {},
     )
 
+    language = get_report_language()
+
     source = DATASETS['pages']['cleaned_path']
 
     if not source.is_file():
@@ -227,18 +233,21 @@ def main(
         None,
     )
 
-    exporter = ExcelExporter()
+    exporter = ExcelExporter(language=language)
+
+    translator = exporter.translator
 
     exporter.table(
-        definition(),
-        display.to_dict('records'),
+        localized_definition(translator),
+        localized_records(display, translator),
     )
 
     write_performance_glossary(
         exporter,
-        glossary_sections(
+        localized_glossary(
             report,
             evaluation_days,
+            translator,
         ),
     )
 

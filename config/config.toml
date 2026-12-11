@@ -17,15 +17,21 @@ port = 3306
 # Name of the MySQL database used by this project.
 database = "seo_insight"
 
+# ==================================================
+# REPORTING
+# ==================================================
+
+[reporting]
+
+# Installed language for analytical Excel reports.
+report_language = "en"
+
 
 # ==================================================
 # CTR OPPORTUNITIES
 # ==================================================
 
 [ctr_opportunities]
-
-# Installed Excel report language.
-report_language = "en"
 
 # Same-type peer model is only used with enough independent evidence.
 minimum_effective_peers = 3.0

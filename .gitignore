@@ -36,9 +36,6 @@ data/processed/
 # Generated analysis reports.
 reports/
 
-# Presentation files
-/Presentation/
-
 # Private anonymization mapping files.
 *mapping*.csv
 *mapping*.xlsx
@@ -48,3 +45,8 @@ reports/
 
 # Internal project planning and proposal documents.
 /Documentation/
+
+# Generated executable build artifacts.
+/build/
+/dist/
+/dist.zip
