@@ -23,7 +23,9 @@ database = "seo_insight"
 
 [reporting]
 
-# Installed language for analytical Excel reports.
+# Language for analytical Excel reports.
+# Use a quoted language code: "en" (English), "fa" (Persian), or "de" (German).
+# Additional languages require a corresponding translation JSON file.
 report_language = "en"
 
 

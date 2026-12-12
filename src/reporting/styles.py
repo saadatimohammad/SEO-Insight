@@ -4,11 +4,14 @@ from datetime import date, datetime
 
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+
 from src.reporting.formatters import readable_url
 
 
 # Return the approximate displayed Excel value without changing the source value.
-def get_display_text(cell, column):
+def get_display_text(cell, column, options=None):
+
+    options = options or {}
 
     value = cell.value
 
@@ -38,11 +41,18 @@ def get_display_text(cell, column):
         if cell.number_format == '#,##0':
             return f'{value:,.0f}'
 
+    date_format = options.get(
+        'date_format',
+        '%Y-%m-%d',
+    )
+
     if isinstance(value, datetime):
-        return value.strftime('%Y-%m-%d %H:%M:%S')
+        return value.strftime(
+            date_format + ' %H:%M:%S'
+        )
 
     if isinstance(value, date):
-        return value.strftime('%Y-%m-%d')
+        return value.strftime(date_format)
 
     return str(value)
 
@@ -79,9 +89,14 @@ def calculate_column_width(sheet, column, index, options):
         max_col=index,
         min_row=2,
     ):
+
         for cell in cells:
 
-            display_text = get_display_text(cell, column)
+            display_text = get_display_text(
+                cell,
+                column,
+                options,
+            )
 
             content_width = max(
                 content_width,
@@ -122,7 +137,13 @@ def get_cell_alignment(
         horizontal = 'left'
         reading_order = 1
 
-    elif kind in ('integer', 'decimal', 'percent', 'date', 'datetime'):
+    elif kind in (
+        'integer',
+        'decimal',
+        'percent',
+        'date',
+        'datetime',
+    ):
 
         horizontal = 'right'
         reading_order = 1
@@ -178,17 +199,23 @@ def decimal_format(precision):
     return '0' if precision == 0 else '0.' + '0' * precision
 
 
-# Apply formatting without modifying numeric source values.
+# Apply formatting without modifying numeric or date source values.
 def style_data_cell(cell, column, options):
 
     kind = column.kind
 
-    if isinstance(cell.value, (date, datetime)):
+    if isinstance(cell.value, datetime):
+
+        kind = 'datetime'
+
+    elif isinstance(cell.value, date):
+
         kind = 'date'
 
     elif isinstance(cell.value, (int, float)) and not isinstance(
         cell.value, bool
     ):
+
         if kind == 'text':
             kind = 'decimal'
 
@@ -208,11 +235,29 @@ def style_data_cell(cell, column, options):
         else 1
     )
 
-    if (
+    if isinstance(cell.value, datetime):
+
+        cell.number_format = (
+            options.get(
+                'excel_date_format',
+                'yyyy-mm-dd',
+            )
+            + ' hh:mm:ss'
+        )
+
+    elif isinstance(cell.value, date):
+
+        cell.number_format = options.get(
+            'excel_date_format',
+            'yyyy-mm-dd',
+        )
+
+    elif (
         column.kind == 'url'
         and isinstance(cell.value, str)
         and cell.value.startswith(('https://', 'http://'))
     ):
+
         destination = cell.value
         cell.hyperlink = destination
         cell.value = readable_url(destination)
@@ -226,10 +271,13 @@ def style_data_cell(cell, column, options):
         column.kind == 'percent'
         and isinstance(cell.value, (int, float))
     ):
+
         cell.number_format = decimal_format(precision) + '"%"'
 
     elif column.kind == 'integer':
+
         cell.number_format = '#,##0'
 
     elif column.kind == 'decimal':
+
         cell.number_format = decimal_format(precision)

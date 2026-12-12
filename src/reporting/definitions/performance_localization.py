@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import replace
+from datetime import date
 
 from src.reporting.definitions.ctr_performance import (
     definition,
@@ -39,15 +40,43 @@ def localized_definition(translator):
     )
 
 
-# Localize categorical values without changing analytical data.
+# Convert ISO date strings into native date values for Excel.
+def normalize_record_date(value):
+
+    if isinstance(value, str):
+
+        value = value.strip()
+
+        if not value:
+            return None
+
+        return date.fromisoformat(value)
+
+    return value
+
+
+# Localize categorical values and prepare dates for Excel export.
 def localized_records(display, translator):
 
     records = display.to_dict('records')
 
-    if translator.language == 'en':
-        return records
-
     for record in records:
+
+        # Preserve native date values and convert ISO date strings.
+        for field in (
+            'First Seen Date',
+            'Last Seen Date',
+        ):
+
+            if field in record:
+
+                record[field] = normalize_record_date(
+                    record[field]
+                )
+
+        # Preserve original English categorical values.
+        if translator.language == 'en':
+            continue
 
         for field, namespace in (
             ('Page Type', 'page_types'),
@@ -87,6 +116,25 @@ def localized_overview(rows, translator):
             value = translator(
                 f'performance.overview_values.{key}'
             )
+
+        elif key in (
+            'evaluation_start',
+            'evaluation_end',
+        ):
+
+            if value is None or value in (
+                '',
+                'Not available',
+                'No data',
+            ):
+
+                value = translator(
+                    'common.not_available'
+                )
+
+            elif isinstance(value, str):
+
+                value = translator.format_date(value)
 
         result.append((translated_label, value))
 

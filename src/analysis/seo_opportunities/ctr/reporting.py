@@ -592,7 +592,7 @@ def write_ctr_workbook(
     end = summary.get('evaluation_end')
 
     period = (
-        translate('common.date_range', start=start, end=end)
+        translate('common.date_range', start=writer.translator.format_date(start), end=writer.translator.format_date(end))
         if start and end
         else translate('common.not_available')
     )
@@ -603,8 +603,8 @@ def write_ctr_workbook(
     historical_range = (
         translate(
             'common.historical_date_range',
-            start=historical_start,
-            end=historical_end,
+            start=writer.translator.format_date(historical_start),
+            end=writer.translator.format_date(historical_end),
         )
         if historical_start and historical_end
         else translate('common.not_available')
@@ -899,13 +899,22 @@ def write_ctr_workbook(
                     translate('messages.no_device_opportunities')
                 )
 
+        # Display empty-report messages across the full table width.
         if not records:
+            device_sheet.merge_cells(
+                start_row=2,
+                start_column=1,
+                end_row=2,
+                end_column=len(definition.columns),
+            )
+
             device_sheet['A2'].alignment = get_cell_alignment(
                 writer.options,
                 wrap_text=True,
+                vertical='center',
             )
 
-            device_sheet.row_dimensions[2].height = 45
+            device_sheet.row_dimensions[2].height = 30
     glossary = writer.create_sheet(translate('sheets.methodology_glossary'))
 
     glossary.column_dimensions['A'].width = 37
@@ -978,7 +987,13 @@ def write_ctr_workbook(
             label = translate(translation_key + '.title')
             description = translate(translation_key + '.definition')
 
-            glossary.cell(r, 1, label)
+            label_cell = glossary.cell(r, 1, label)
+
+            label_cell.alignment = get_cell_alignment(
+                writer.options,
+                wrap_text=True,
+                vertical='center',
+            )
 
             cell = glossary.cell(r, 2, description)
 
@@ -990,6 +1005,7 @@ def write_ctr_workbook(
             glossary.row_dimensions[r].height = max(
                 30,
                 16 * (1 + len(description) // 100),
+                16 * (1 + len(label) // 30),
             )
 
             r += 1

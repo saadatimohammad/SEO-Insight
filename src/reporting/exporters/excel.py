@@ -1,5 +1,7 @@
 """Generic Excel exporter with language-aware presentation."""
 
+from copy import copy
+from datetime import date, datetime
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -23,7 +25,20 @@ class ExcelExporter:
         self.translator = Translator(language)
 
         self.options = dict(options or {})
-        self.options['right_to_left'] = self.translator.right_to_left
+
+        self.options['language'] = self.translator.language
+
+        self.options['right_to_left'] = (
+            self.translator.right_to_left
+        )
+
+        self.options['date_format'] = (
+            self.translator.date_format
+        )
+
+        self.options['excel_date_format'] = (
+            self.translator.excel_date_format
+        )
 
         self.workbook = Workbook()
         self.workbook.remove(self.workbook.active)
@@ -131,13 +146,13 @@ class ExcelExporter:
                     self.options,
                 )
 
-                if isinstance(value, int):
+                if isinstance(value, int) and not isinstance(
+                    value, bool
+                ):
                     value_cell.number_format = '#,##0'
 
-                alignment = value_cell.alignment.copy(
-                    wrap_text=True,
-                )
-
+                alignment = copy(value_cell.alignment)
+                alignment.wrap_text = True
                 value_cell.alignment = alignment
 
                 if isinstance(value, str) and len(value) > 85:
@@ -266,7 +281,34 @@ def write_performance_glossary(exporter, sections):
 
                 kind = 'text'
 
-                if isinstance(cell.value, (int, float)):
+                if isinstance(cell.value, bool):
+
+                    kind = 'text'
+
+                elif isinstance(cell.value, datetime):
+
+                    kind = 'datetime'
+
+                    cell.number_format = (
+                        exporter.options['excel_date_format']
+                        + ' hh:mm:ss'
+                    )
+
+                elif isinstance(cell.value, date):
+
+                    kind = 'date'
+
+                    cell.number_format = (
+                        exporter.options['excel_date_format']
+                    )
+
+                elif isinstance(cell.value, int):
+
+                    kind = 'integer'
+                    cell.number_format = '#,##0'
+
+                elif isinstance(cell.value, float):
+
                     kind = 'decimal'
 
                 cell.alignment = get_cell_alignment(
