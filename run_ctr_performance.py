@@ -3,12 +3,14 @@
 
 import pandas as pd
 
-from config.settings import get_report_language
+from config.settings import (
+    get_report_language,
+    get_effective_config,
+)
 
 from config.settings import (
     DATASETS,
     PROJECT_ROOT,
-    load_config,
 )
 
 from src.data.schemas import col
@@ -130,12 +132,16 @@ def main(
             PROJECT_ROOT / 'User_Inputs.xlsx'
         )
 
-    config = load_config().get(
+    effective_config = get_effective_config(
+        user_settings=user_settings,
+    )
+
+    config = effective_config.get(
         'ctr_opportunities',
         {},
     )
 
-    language = get_report_language()
+    language = get_report_language(effective_config)
 
     source = DATASETS['pages']['cleaned_path']
 

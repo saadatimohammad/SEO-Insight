@@ -828,6 +828,10 @@ Full impression coverage is required for machine learning estimates to qualify i
 
 The machine learning method is evaluated independently against the configured opportunity requirements.
 
+For the main combined CTR Opportunities analysis, users can set `minimum_potential_clicks_absolute`, `minimum_potential_clicks_ratio`, and `minimum_ctr_improvement` in `User_Inputs.xlsx`. Nonblank valid values override the corresponding settings in `config/config.toml`; missing or blank optional values retain the technical configuration, while invalid values raise a validation error.
+
+These thresholds are applied downstream of model training and prediction aggregation. They affect opportunity eligibility and method selection, not training eligibility, model parameters, historical features, or predicted CTR. The CTR Performance report does not apply these opportunity filters.
+
 A positive predicted CTR gap alone is not sufficient.
 
 An eligible machine learning opportunity must satisfy the applicable requirements, including:
@@ -880,7 +884,7 @@ Page-level aggregated results are integrated into the CTR Opportunities and CTR 
 
 ### 21.1 Language Independence
 
-The machine learning workflow is independent of the selected report language.
+The machine learning workflow is independent of the selected report language. Users select `report_language` in `User_Inputs.xlsx` (`en`, `fa`, or `de`). If the optional setting is absent or blank, the existing configuration-based language resolution applies.
 
 The daily analytical CSV retains its canonical field names, internal categorical values, and numerical data.
 
@@ -958,7 +962,10 @@ Additional entry points:
 | `run_ctr_ml.py` | Production ML analysis orchestration |
 | `compare_ctr_methods.py` | Comparison of CTR estimation methods |
 | `main.py` | Main application orchestration |
-| `config/config.toml` | Machine learning configuration |
+| `config/config.toml` | Machine learning configuration and fallback opportunity settings |
+| `User_Inputs.xlsx` | Evaluation period, report selection, export options, language, and opportunity thresholds |
+| `src/user_inputs/manager.py` | User input parsing and validation |
+| `config/settings.py` | Effective report configuration resolution |
 
 ## 24. Testing
 
@@ -990,9 +997,31 @@ Run the complete project test suite using:
 python -m pytest -q
 ```
 
-The latest recorded complete project test run reported 925 passed tests and 7 passed subtests.
+The latest recorded complete project test run reported 1,001 passed tests and 7 passed subtests.
+
+The additional user input tests cover optional settings, validation, configuration precedence, and propagation to both analytical report entry points.
 
 Automated tests verify implementation behavior. They do not independently establish model accuracy or business effectiveness.
+
+### 24.1 User Input Integration Validation
+
+Three application runs used identical prepared data and the same 30-day evaluation period (September 1–30, 2026). Only the four new user-facing settings were changed between runs.
+
+| Metric | Baseline | Stricter settings | Restored baseline |
+|---|---:|---:|---:|
+| Report language | `en` | `de` | `en` |
+| Minimum additional clicks (absolute) | 25 | 75 | 25 |
+| Minimum additional clicks (relative) | 0.1% | 0.3% | 0.1% |
+| Minimum CTR improvement | 0.5 pp | 1.5 pp | 0.5 pp |
+| Training observations | 475,567 | 475,567 | 475,567 |
+| Daily predictions | 43,358 | 43,358 | 43,358 |
+| Pages covered by ML estimates | 2,359 | 2,359 | 2,359 |
+| ML impression coverage | 100% | 100% | 100% |
+| Eligible combined opportunities | 82 | 14 | 82 |
+
+The page-level ML diagnostic columns in the CTR Opportunities CSV remained unchanged between the baseline and stricter runs. After restoring the original settings, all 2,359 rows and 49 columns of that CSV matched the baseline exactly. Both analytical Excel workbooks also matched their baseline worksheet names and loaded cell values.
+
+These checks demonstrate consistency for the tested dataset and settings. The baseline was generated with the new implementation, not a previous software version. The workbook comparison did not establish binary, formula, or formatting equivalence, and the experiment does not independently establish model accuracy or generalization.
 
 ## 25. Limitations
 

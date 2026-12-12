@@ -55,7 +55,7 @@ A separate Python installation, Git installation, or virtual environment is not 
 
 An earlier portable build was successfully tested in Windows Sandbox without a separate Python installation.
 
-The multilingual portable build must be rebuilt and validated before public release.
+The portable build with multilingual reporting and updated workbook configuration must be rebuilt and validated before public release.
 
 ## 3. Installation
 
@@ -397,18 +397,7 @@ Review the configured patterns before analyzing a different website.
 
 ### 6.1 Configuring Report Language
 
-Open:
-
-```text
-config/config.toml
-```
-
-Locate the shared reporting configuration:
-
-```toml
-[reporting]
-report_language = "en"
-```
+Open `User_Inputs.xlsx` in the project root and set `report_language` in the `Input Parameters` worksheet. A missing or blank value uses the developer configuration in `config/config.toml`.
 
 Select one of the following language codes:
 
@@ -420,7 +409,7 @@ Select one of the following language codes:
 
 English is the default language.
 
-Save the configuration file before running the application.
+Save and close the workbook before running the application.
 
 The selected language applies to both analytical Excel reports:
 
@@ -490,7 +479,18 @@ Do not rename the worksheet or modify the parameter names.
 
 The Yes and No values are case-insensitive.
 
-All six parameters must be present.
+The six parameters above are required. The following four parameters are optional:
+
+| Parameter | Default | Accepted Values | Purpose |
+|---|---|---|---|
+| `report_language` | en | Installed language code (en, fa, de) | Language of both analytical Excel reports |
+| `minimum_potential_clicks_absolute` | 25 | Positive integer | Absolute minimum estimated additional clicks |
+| `minimum_potential_clicks_ratio` | 0.1% | Greater than 0%, up to 100% | Relative minimum additional clicks by page type |
+| `minimum_ctr_improvement` | 0.5% | 0% to 100%, inclusive | Minimum absolute CTR improvement in percentage points |
+
+A valid nonblank optional value overrides the corresponding developer configuration for the current execution. Missing or blank optional values use the developer configuration. Earlier workbooks containing only the six required parameters remain supported. Invalid nonblank values cause a validation error rather than silently falling back.
+
+Percentage values may be entered as Excel percentages, percentage text (such as `0.1%`), or decimal proportions (such as `0.001`). For minimum CTR improvement, `0.5%` or `0.005` means 0.5 percentage points, for example an increase from 2% to 2.5%.
 
 Duplicate or unknown parameter names are not accepted.
 
@@ -528,8 +528,12 @@ The following configuration enables both analytical reports and all supported us
 | `export_ctr_opportunities_excel` | Yes |
 | `export_ctr_opportunities_csv` | Yes |
 | `export_ctr_performance_excel` | Yes |
+| `report_language` | en |
+| `minimum_potential_clicks_absolute` | 25 |
+| `minimum_potential_clicks_ratio` | 0.1% |
+| `minimum_ctr_improvement` | 0.5% |
 
-Save the workbook before executing the application.
+Save and close the workbook before executing the application.
 
 ### 7.4 Configuration Validation
 
@@ -540,7 +544,12 @@ The following rules apply:
 - The analysis period must be an integer between 7 and 90.
 - Report and export selections must use Yes or No.
 - All required parameters must be present.
-- Parameter names must not be duplicated.
+- Parameter names must not be duplicated or unknown.
+- A nonblank report language must correspond to an installed translation catalog; language codes are case-insensitive.
+- The absolute minimum click threshold must be a positive integer.
+- The relative minimum click threshold must be greater than 0% and no more than 100%.
+- The minimum CTR improvement must be between 0% and 100%, inclusive.
+- Missing or blank optional parameters use developer defaults; invalid nonblank values are rejected.
 - At least one opportunity export must be enabled when the CTR Opportunities analysis is enabled.
 - Excel export must be enabled when the CTR Performance analysis is enabled.
 
@@ -711,6 +720,8 @@ They do not represent measured traffic growth.
 
 The Opportunities worksheet contains all eligible page-level opportunities.
 
+The three opportunity thresholds in `User_Inputs.xlsx` control eligibility for this primary worksheet. The effective minimum additional clicks for each page type is the greater of the absolute minimum and the relative threshold applied to observed evaluation-period clicks for that page type. Changing these thresholds can change the selected estimation method, final estimated click potential, and page ordering without changing the underlying individual CTR estimates.
+
 | Column | Meaning |
 |---|---|
 | Pages | Website page URL |
@@ -771,7 +782,7 @@ The standard application entry point does not supply separate device files.
 
 Consequently, the device-specific worksheets may contain no opportunities.
 
-This does not indicate that the primary page-level analysis failed.
+This does not indicate that the primary page-level analysis failed. The device-specific analysis is independent of the three user-configurable combined opportunity thresholds.
 
 ### 11.6 Methodology and Glossary
 
@@ -797,7 +808,7 @@ reports/ctr_performance/ctr_performance_analysis.xlsx
 
 The CTR Performance report provides a broader view of website performance.
 
-Unlike the primary Opportunities worksheet, it includes all valid evaluated pages with positive impressions, regardless of opportunity eligibility.
+Unlike the primary Opportunities worksheet, it includes all valid evaluated pages with positive impressions, regardless of opportunity eligibility. The three user-configurable opportunity thresholds do not filter this report.
 
 ### 12.1 All Pages Worksheet
 
@@ -880,8 +891,9 @@ They are recommended follow-up activities rather than automatically implemented 
 Most users only need to modify:
 
 - `User_Inputs.xlsx`
-- Website-specific page-type patterns
-- The report language in `config/config.toml`
+- Website-specific page-type patterns in `config/config.toml`
+
+Report language and the three opportunity thresholds can be configured directly in the workbook. Developer configuration remains unchanged when workbook overrides are applied.
 
 Advanced analytical settings are available in:
 
@@ -891,7 +903,7 @@ config/config.toml
 
 ### 14.1 Opportunity Thresholds
 
-The default configuration includes:
+The developer configuration includes the following defaults. The three opportunity thresholds are overridden by valid nonblank workbook values; the peer and historical impression settings remain technical configuration:
 
 ```toml
 [ctr_opportunities]
@@ -959,7 +971,7 @@ Higher thresholds may produce a smaller and more selective opportunity list.
 
 The default settings are operational prioritization choices rather than universal SEO standards.
 
-Users should consider website traffic volume, available resources, and business objectives before changing them.
+Users should consider website traffic volume, available resources, and business objectives before changing them. Adjust the three opportunity thresholds in `User_Inputs.xlsx` rather than editing the developer defaults for routine analysis.
 
 ### 14.2 Machine Learning Configuration
 
@@ -1032,7 +1044,7 @@ Each additional translation catalog must contain the complete set of required tr
 
 Translation files must use valid JSON and UTF-8 encoding.
 
-The language code in `config/config.toml` must correspond to an installed translation catalog.
+The effective language code, selected in `User_Inputs.xlsx` or inherited from developer configuration, must correspond to an installed translation catalog.
 
 Missing translation keys are not silently replaced with English text.
 
@@ -1100,12 +1112,7 @@ This avoids changing system-wide PowerShell security settings.
 
 ### Unsupported Report Language
 
-Open `config/config.toml` and verify the language setting.
-
-```toml
-[reporting]
-report_language = "en"
-```
+Open `User_Inputs.xlsx` and verify the `report_language` value. If it is missing or blank, check the fallback setting in `config/config.toml` under `[reporting]`.
 
 Ensure that the selected language code corresponds to an installed translation catalog.
 
@@ -1127,7 +1134,8 @@ Restore the original translation catalog if it has been modified incorrectly.
 
 Verify that:
 
-- The correct configuration file was edited and saved.
+- The correct `User_Inputs.xlsx` workbook was edited, saved, and closed.
+- If the language value is missing or blank, the developer configuration contains the intended fallback.
 - The intended report language was selected.
 - The analytical report was enabled.
 - Excel export was enabled.
@@ -1194,7 +1202,10 @@ User_Inputs.xlsx
 Verify:
 
 - The worksheet is named `Input Parameters`.
-- All six parameter names are present.
+- All six required parameter names are present.
+- Optional parameter names are correct and not duplicated.
+- Nonblank optional language and threshold values satisfy the rules in Section 7.
+- Percentages are entered correctly (for example, `0.1%` or `0.001`, not `0.1` for a 0.1% threshold).
 - The analysis period is between 7 and 90.
 - Yes and No values are valid.
 - Enabled reports have the required export selections.
@@ -1239,7 +1250,7 @@ Possible explanations include:
 - Statistical peer support is insufficient.
 - Historical or machine learning coverage is incomplete.
 
-Review the CTR Performance report and the detailed opportunity CSV before changing thresholds.
+Review the CTR Performance report and the detailed opportunity CSV before changing thresholds. Check the three threshold values in `User_Inputs.xlsx` and their effective values in the terminal output. Missing or blank optional values use the developer configuration.
 
 Do not reduce analytical thresholds solely to force the application to produce opportunities.
 
@@ -1345,8 +1356,8 @@ Before execution:
 - [ ] Export daily page-level Search Console data.
 - [ ] Place input files in the page input directory.
 - [ ] Configure website-specific URL patterns.
-- [ ] Select the report language in `config/config.toml`.
-- [ ] Configure and save `User_Inputs.xlsx`.
+- [ ] Select the report language and opportunity thresholds in `User_Inputs.xlsx`.
+- [ ] Configure the remaining user inputs, save, and close the workbook.
 
 Run:
 
@@ -1373,7 +1384,7 @@ For portable execution, replace the Python installation and environment preparat
 - [ ] Extract the complete application archive.
 - [ ] Keep all supporting files and directories together.
 - [ ] Prepare the input data and application settings.
-- [ ] Select the report language.
+- [ ] Select the report language and opportunity thresholds in `User_Inputs.xlsx`, then save and close it.
 - [ ] Close existing output workbooks.
 - [ ] Run `SEO Insight.exe`.
 - [ ] Review the generated reports.

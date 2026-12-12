@@ -234,6 +234,8 @@ All identified eligible opportunities are retained and prioritized by their esti
 
 Cumulative opportunity coverage helps users determine how much of the total estimated potential can be addressed with their available resources.
 
+The three user-facing thresholds for the combined page-level opportunity selection are resolved from `User_Inputs.xlsx`, with technical configuration as a fallback. They do not change the underlying CTR estimates or the separate device-specific statistical workflow.
+
 Detailed eligibility rules and analytical assumptions are documented in the CTR Opportunities methodology.
 
 ## 7. CTR Performance Analysis
@@ -268,13 +270,15 @@ The execution sequence is:
 5. Generate the data validation report.
 6. Train the selected machine learning model.
 7. Generate and aggregate CTR predictions.
-8. Run the CTR Opportunities analysis if selected.
-9. Run the CTR Performance analysis if selected.
+8. Run the CTR Opportunities analysis if selected, resolving its effective configuration from the validated user settings and technical defaults.
+9. Run the CTR Performance analysis if selected, resolving the shared report language using the same precedence rules.
 10. Export the requested analytical reports.
 
 The machine learning model is trained once during the standard application run.
 
 Its page-level predictions are shared between the two analytical workflows to avoid unnecessary duplicate training and prediction.
+
+The main entry point passes the same validated `UserSettings` object to the selected runners. Standalone report runners load the workbook when no user settings are supplied.
 
 ### Application entry points
 
@@ -339,18 +343,52 @@ This workbook controls the available user-facing settings, including:
 - CTR Opportunities report selection
 - CTR Performance report selection
 - Supported report export options
+- Report language (`report_language`)
+- Absolute minimum additional clicks (`minimum_potential_clicks_absolute`)
+- Relative minimum additional clicks (`minimum_potential_clicks_ratio`)
+- Minimum absolute CTR improvement (`minimum_ctr_improvement`)
 
 ### Technical configuration
 
 | File | Responsibility |
 |---|---|
-| `config/config.toml` | Data processing and analytical settings |
+| `config/config.toml` | Technical analytical settings and fallback values for user overrides |
 | `config/reporting.toml` | Report appearance and formatting settings |
-| `config/settings.py` | Configuration loading and project settings |
+| `config/settings.py` | Configuration loading, effective configuration resolution, and project settings |
+| `src/user_inputs/manager.py` | Workbook reading and user input validation |
 
 Page-type classification is based on configurable URL patterns.
 
-Analytical thresholds and machine learning settings are managed through the technical configuration.
+Technical settings such as peer support, historical exposure, URL policies, page-type patterns, and machine learning settings remain in the technical configuration.
+
+### Effective configuration resolution
+
+The six original workbook parameters remain required. The four additional parameters are optional for backward compatibility.
+
+| Optional workbook parameter | Shipped default | Accepted values |
+|---|---|---|
+| `report_language` | `en` | Installed language code (`en`, `de`, `fa` in the standard distribution) |
+| `minimum_potential_clicks_absolute` | 25 | Positive integer |
+| `minimum_potential_clicks_ratio` | 0.1% | Greater than 0% and at most 100% |
+| `minimum_ctr_improvement` | 0.5% | 0% to 100%, interpreted as an absolute CTR difference |
+
+`load_user_settings()` validates workbook values and normalizes percentages into proportions. Missing or blank optional values become `None`; invalid nonblank values raise an input validation error.
+
+`get_effective_config()` in `config/settings.py` deep-copies the technical configuration and applies only non-`None` user overrides. It does not modify the source configuration or write to the TOML file.
+
+```mermaid
+flowchart TD
+    A[User_Inputs.xlsx] --> B[Load and validate UserSettings]
+    C[config/config.toml] --> D[Resolve effective configuration]
+    B --> D
+    D --> E[Combined page-level opportunity thresholds]
+    D --> F[Resolve report language]
+    F --> G[Both analytical Excel reports]
+```
+
+For report language, resolution proceeds from the workbook override to `reporting.report_language`, then the legacy `ctr_opportunities.report_language`, and finally the default `en`. The three threshold overrides fall back to their corresponding technical configuration values when absent.
+
+The opportunity runner passes the effective thresholds to combined eligibility and prioritization. The performance runner uses the effective language but does not apply the opportunity thresholds. Neither runner changes the underlying model training configuration through these four overrides. Developer comparison scripts retain their technical configuration workflow.
 
 ## 11. Project Structure
 
@@ -415,6 +453,10 @@ The automated test suite covers multiple application layers, including:
 - Excel formatting
 - User input validation
 - Configuration validation
+- Optional workbook overrides and legacy workbook compatibility
+- Percentage parsing, language validation, and invalid input rejection
+- Effective configuration precedence and non-mutation
+- Standalone and main-entry-point report integration
 
 Run the test suite from the project root:
 
@@ -422,13 +464,15 @@ Run the test suite from the project root:
 python -m pytest -q
 ```
 
-The latest recorded test run on December 8, 2026:
+The latest recorded complete test run:
 
 | Metric | Result |
 |---|---:|
-| Passed tests | 925 |
+| Passed tests | 1,001 |
 | Passed subtests | 7 |
 | Failed tests | 0 |
+
+The new override and integration test files contain 71 and 5 passing tests, respectively. Real-data validation also confirmed that changing the three thresholds affected combined opportunity selection while preserving the evaluated page count and underlying reference estimates. Restoring the original workbook settings reproduced all 2,359 rows and 49 columns of the baseline opportunity CSV exactly, as well as worksheet names and cell values in both analytical Excel workbooks. This comparison used the updated implementation for both baseline and restored runs; it was not a comparison against an earlier software version or a binary or formatting equivalence test.
 
 Automated tests support software reliability but do not establish the causal effectiveness of SEO recommendations.
 

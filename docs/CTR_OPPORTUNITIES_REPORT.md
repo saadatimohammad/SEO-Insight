@@ -315,11 +315,7 @@ The current default requirements are:
 | Minimum CTR improvement | 0.5 percentage points |
 | Minimum additional clicks | Dynamic page-type threshold |
 
-The minimum CTR improvement is configurable.
-
-```toml
-minimum_ctr_improvement = 0.005
-```
+The minimum CTR improvement is configurable through `minimum_ctr_improvement` in `User_Inputs.xlsx`. Enter `0.5%` for the supplied default, or its numeric proportion `0.005`. Accepted values range from 0% to 100%, inclusive. A positive CTR gap is still required even when this threshold is zero.
 
 This threshold represents an absolute CTR difference of 0.5 percentage points, not a relative improvement of 0.5%.
 
@@ -335,12 +331,14 @@ Minimum Potential Clicks =
     )
 ```
 
-The default configuration is:
+The supplied user workbook contains the following defaults:
 
-```toml
-minimum_potential_clicks_ratio = 0.001
-minimum_potential_clicks_absolute = 25
-```
+| Parameter | Excel Value | Numeric Value |
+|---|---:|---:|
+| `minimum_potential_clicks_ratio` | 0.1% | 0.001 |
+| `minimum_potential_clicks_absolute` | 25 | 25 |
+
+The relative threshold must be greater than 0% and no greater than 100%. The absolute threshold must be a positive integer. Both parameters are configurable in `User_Inputs.xlsx`.
 
 The relative threshold represents 0.1% of the actual clicks received by all analyzed pages of the corresponding page type during the evaluation period.
 
@@ -523,7 +521,7 @@ The workbook supports:
 
 Device-specific opportunities require compatible device-level input data.
 
-These analyses use the separate statistical opportunity workflow rather than the combined three-method page-level selection.
+These analyses use the separate statistical opportunity workflow rather than the combined three-method page-level selection. The three user-configurable combined eligibility thresholds do not control this independent device-specific workflow.
 
 The standard application entry point does not supply separate device files.
 
@@ -568,6 +566,8 @@ It preserves additional diagnostic fields, such as:
 The CSV is intended for technical investigation, validation, and further analysis.
 
 ### 11.6 Multilingual Excel Presentation
+
+Set `report_language` in the `Input Parameters` worksheet of `User_Inputs.xlsx`. A nonblank valid value overrides the developer configuration. A blank or absent value uses the configured fallback.
 
 The workbook supports the following presentation settings:
 
@@ -625,7 +625,7 @@ The complete development dataset covered approximately:
 | Impressions | 15 million+ |
 | Clicks | 417,000+ |
 
-For the September 2026 evaluation period, the system produced the following results:
+For the September 2026 evaluation period, using the supplied default opportunity thresholds, the system produced the following results:
 
 | Metric | Result |
 |---|---:|
@@ -675,6 +675,24 @@ Device-specific worksheets contained no device-level observations in the validat
 
 Automated comparison does not independently verify the semantic correctness of every translated description or the visual readability of every cell.
 
+### 12.2 User Input Configuration Validation
+
+The updated source-code workflow was executed three times using the same development dataset and a 30-day evaluation period. Only the four new user input values were changed between runs.
+
+| Metric | Baseline | Modified settings | Restored defaults |
+|---|---:|---:|---:|
+| Report language | en | de | en |
+| Absolute click threshold | 25 | 75 | 25 |
+| Relative click threshold | 0.1% | 0.3% | 0.1% |
+| Minimum CTR improvement | 0.5 pp | 1.5 pp | 0.5 pp |
+| Analyzed pages | 2,359 | 2,359 | 2,359 |
+| Eligible opportunities | 82 | 14 | 82 |
+| Estimated additional clicks | 4,945.78 | 1,881.69 | 4,945.78 |
+
+The modified run preserved the diagnostic CSV structure (2,359 rows and 49 columns). Of the 49 columns, 38 remained identical, while 11 eligibility, threshold, and combined-selection fields changed. The restored run reproduced every CSV value exactly and all worksheet names and cell values in both analytical Excel workbooks.
+
+This comparison demonstrates repeatability of the updated workflow and the expected response to the combined settings change. It is not a comparison against a pre-change executable, a binary or formatting comparison of the Excel files, or evidence of actual SEO improvement. Device-level inputs were not included.
+
 ## 13. Business Interpretation
 
 The report helps businesses concentrate optimization efforts on pages with greater estimated traffic growth potential.
@@ -715,7 +733,7 @@ Actual optimization effectiveness should be evaluated using subsequent performan
 
 ## 15. Configuration Reference
 
-The primary opportunity settings are defined in:
+Developer settings and fallback defaults are defined in:
 
 ```text
 config/config.toml
@@ -738,11 +756,22 @@ The minimum historical impression setting applies to descriptive historical comp
 
 Page-type patterns and URL quality settings are defined in their corresponding configuration sections.
 
-The evaluation period and export selections are controlled through `User_Inputs.xlsx`.
+The evaluation period, report and export selections, report language, and three combined opportunity thresholds are controlled through `User_Inputs.xlsx` (worksheet `Input Parameters`, parameter names in column A and values in column B).
+
+| Optional User Parameter | Supplied Default | Accepted Values |
+|---|---|---|
+| `report_language` | en | Installed language code (en, fa, de supplied) |
+| `minimum_potential_clicks_absolute` | 25 | Positive integer |
+| `minimum_potential_clicks_ratio` | 0.1% | Greater than 0% through 100% |
+| `minimum_ctr_improvement` | 0.5% | 0% through 100%, inclusive |
+
+A valid nonblank workbook value takes precedence over its corresponding configuration value. Missing or blank optional values fall back to the developer configuration, preserving compatibility with older six-parameter workbooks. Invalid nonblank values raise an input validation error rather than silently falling back. Percentage inputs may be entered as Excel percentages or numeric proportions (for example, 0.001 represents 0.1%). The effective configuration is resolved in memory without modifying the TOML file.
+
+The three thresholds apply to combined page-level opportunity eligibility, not the CTR Performance report, machine learning training, or independent device-specific analysis. Other analytical settings remain in the developer configuration. The same override resolution applies when running the main application or the standalone opportunity runner.
 
 ### 15.1 Report Language Configuration
 
-Report language is configured in the shared reporting section of `config/config.toml`:
+Report language is selected through `report_language` in `User_Inputs.xlsx`. The shared reporting section of `config/config.toml` provides the fallback when the optional workbook value is absent or blank:
 
 ```toml
 [reporting]
@@ -795,8 +824,10 @@ Existing workbooks are not translated automatically.
 | `src/presentation/localization.py` | Translation lookup and language-specific formatting |
 | `src/presentation/translations/` | JSON translation catalogs |
 | `src/reporting/styles.py` | Language-aware Excel styling |
-| `config/settings.py` | Shared report language resolution |
-| `config/config.toml` | Analytical configuration and report language |
+| `src/user_inputs/manager.py` | Workbook input parsing and validation |
+| `User_Inputs.xlsx` | User-facing report selections, language, and opportunity thresholds |
+| `config/settings.py` | Effective configuration and shared report language resolution |
+| `config/config.toml` | Developer analytical configuration and fallback defaults |
 | `config/reporting.toml` | Report formatting configuration |
 
 ## 17. Related Documentation

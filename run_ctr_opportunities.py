@@ -3,12 +3,14 @@ import argparse
 from pathlib import Path
 import pandas as pd
 
-from config.settings import get_report_language
+from config.settings import (
+    get_report_language,
+    get_effective_config,
+)
 
 from config.settings import (
     DATASETS,
     PROJECT_ROOT,
-    load_config,
     validate_ratio,
 )
 
@@ -232,11 +234,6 @@ def main(
             parser.parse_args().device_csv
         )
 
-    settings = load_config().get(
-        "ctr_opportunities",
-        {},
-    )
-
     if user_settings is None:
 
         from src.user_inputs import load_user_settings
@@ -245,6 +242,15 @@ def main(
             PROJECT_ROOT / "User_Inputs.xlsx"
         )
 
+    effective_config = get_effective_config(
+        user_settings=user_settings,
+    )
+
+    settings = effective_config.get(
+        "ctr_opportunities",
+        {},
+    )
+
     days = validate_evaluation_days(
         user_settings.analysis_period_days
     )
@@ -252,7 +258,7 @@ def main(
     # The user chooses their own cumulative coverage cutoff.
     target = None
 
-    language = get_report_language()
+    language = get_report_language(effective_config)
 
     minimum_effective_peers = float(
         settings.get("minimum_effective_peers", 3)

@@ -58,6 +58,47 @@ def load_config():
     with CONFIG_FILE.open("rb") as file:
         return tomllib.load(file)
 
+# Resolve end-user overrides without modifying developer configuration.
+def get_effective_config(user_settings=None, config=None):
+
+    from copy import deepcopy
+
+    if config is None:
+        config = load_config()
+
+    effective = deepcopy(config)
+
+    if user_settings is None:
+        return effective
+
+    language = user_settings.report_language
+
+    if language is not None:
+
+        effective.setdefault(
+            "reporting",
+            {},
+        )["report_language"] = language
+
+    opportunity_parameters = (
+        "minimum_potential_clicks_absolute",
+        "minimum_potential_clicks_ratio",
+        "minimum_ctr_improvement",
+    )
+
+    for name in opportunity_parameters:
+
+        value = getattr(user_settings, name)
+
+        if value is not None:
+
+            effective.setdefault(
+                "ctr_opportunities",
+                {},
+            )[name] = value
+
+    return effective
+
 # Resolve the shared report language with legacy configuration support.
 def get_report_language(config=None):
 

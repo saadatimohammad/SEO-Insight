@@ -46,7 +46,11 @@ flowchart TD
     J[Shared Styles] --> G
     K[Display Formatters] --> G
 
-    N[Report Language Configuration] --> O[Translator]
+    U[User_Inputs.xlsx] --> V[Validated User Settings]
+    W[Technical Configuration] --> X[Effective Configuration]
+    V --> X
+    X --> N[Resolved Report Language]
+    N --> O[Translator]
     P[JSON Translation Catalogs] --> O
     O --> D
     O --> E
@@ -127,7 +131,8 @@ src/analysis/seo_opportunities/ctr/reporting.py
 | `translations/de.json` | German translation catalog |
 | `performance_localization.py` | Localized performance definitions, records, and glossary |
 | `ctr/reporting.py` | Opportunity report localization and report-specific presentation |
-| `config/settings.py` | Shared report language configuration resolution |
+| `src/user_inputs/manager.py` | Workbook input parsing and validation |
+| `config/settings.py` | Effective configuration and shared report language resolution |
 
 The localization layer does not implement analytical calculations or machine learning algorithms.
 
@@ -336,6 +341,8 @@ This differs from standard Excel percentage formatting, which expects a proporti
 Individual summary and glossary cells may use standard Excel percentage formatting when their values remain proportions.
 
 Developers must preserve the correct unit convention when adding new report fields.
+
+The input workbook uses standard Excel percentage values, not the percentage-scale convention of the shared report columns. For example, `minimum_potential_clicks_ratio` entered as `0.1%` is read as `0.001`, and `minimum_ctr_improvement` entered as `0.5%` is read as `0.005` (0.5 percentage points). These proportions are used directly by the analytical workflow.
 
 ### 7.2 Integer Formatting
 
@@ -664,7 +671,7 @@ hyperlink_color = "0563C1"
 
 These settings affect report presentation rather than analytical results.
 
-Analytical thresholds and model settings are managed separately in:
+Technical analytical defaults and model settings are managed separately in:
 
 ```text
 config/config.toml
@@ -674,7 +681,7 @@ config/config.toml
 
 Report language is configured separately from Excel appearance settings.
 
-The shared language setting is located in `config/config.toml`:
+Users select `report_language` in the `Input Parameters` worksheet of `User_Inputs.xlsx`. The technical fallback remains in `config/config.toml`:
 
 ```toml
 [reporting]
@@ -691,7 +698,18 @@ Supported language codes:
 
 The default language is English.
 
-The selected language must correspond to an installed translation catalog.
+The workbook reader validates nonblank language values against installed translation catalogs. Language codes are normalized to lowercase. Invalid or unavailable values raise an input validation error rather than silently falling back.
+
+The report runners call `get_effective_config(user_settings=...)` in `config/settings.py` to merge validated workbook overrides into a copy of the technical configuration. `get_report_language(effective_config)` then resolves the language in this order:
+
+1. Nonblank, valid workbook `report_language`.
+2. Technical `reporting.report_language`.
+3. Legacy `ctr_opportunities.report_language`.
+4. Default language (`en`).
+
+Missing or blank optional workbook values preserve the technical fallback. The same resolution applies to standard and standalone report execution. Neither the TOML file nor the supplied configuration dictionary is modified.
+
+The workbook also supports three analytical overrides: `minimum_potential_clicks_absolute`, `minimum_potential_clicks_ratio`, and `minimum_ctr_improvement`. These are applied to the combined main CTR Opportunities analysis before presentation, not to the performance report or independent device-specific analysis. Their technical defaults remain in `config/config.toml`. Excel appearance settings remain in `config/reporting.toml`.
 
 The configuration applies to both analytical Excel reports.
 
@@ -753,7 +771,7 @@ Adding a catalog alone does not guarantee complete language-specific formatting 
 
 ### 11.4 Portable Application Resources
 
-The portable Windows application uses external configuration files and translation catalogs.
+The portable Windows application uses external configuration files and translation catalogs. The user input workbook must also be available at the application root.
 
 These resources must remain available relative to the application root.
 
@@ -824,7 +842,7 @@ The mobile and desktop worksheets contain eight columns.
 | 7 | Potential Extra Clicks |
 | 8 | Cumulative Coverage |
 
-The device-specific workflow does not use the combined estimation method column.
+The device-specific workflow does not use the combined estimation method column or the three workbook overrides for combined opportunity eligibility.
 
 Separate device-level input data is required.
 
@@ -863,7 +881,7 @@ Worksheet names, column titles, categorical labels, and glossary content are loc
 | All Pages | Page-level performance and comparative metrics |
 | Methodology & Glossary | Analytical context and field definitions |
 
-The All Pages worksheet provides a broader analytical view than the opportunity report.
+The All Pages worksheet provides a broader analytical view than the opportunity report. The three workbook opportunity thresholds do not filter its rows or change its analytical estimates.
 
 Its fields include:
 
@@ -1113,6 +1131,10 @@ Relevant test areas include:
 - Localized analytical report generation
 - Missing translation key handling
 - Empty opportunity worksheet presentation
+- Workbook language and threshold validation, precedence, and fallback
+- Shared configuration resolution in standard and standalone runners
+
+Dedicated workbook override tests are located in `tests/test_user_input_overrides.py` and `tests/test_user_input_integration.py`.
 
 Run the complete project test suite using:
 
@@ -1124,7 +1146,7 @@ The latest recorded complete project test run reported:
 
 | Metric | Result |
 |---|---:|
-| Passed tests | 925 |
+| Passed tests | 1,001 |
 | Passed subtests | 7 |
 | Failed tests | 0 |
 
@@ -1167,6 +1189,24 @@ All three languages produced identical reported analytical totals:
 Device-specific worksheets contained no device-level observations in the validation dataset.
 
 Automated comparison does not independently establish the semantic correctness of every translation or the visual readability of every cell.
+
+### 17.2 Workbook Override Validation
+
+Three standard application runs were performed using the same prepared dataset and unchanged technical configuration:
+
+| Setting or result | Initial defaults | Stricter overrides | Restored defaults |
+|---|---:|---:|---:|
+| Report language | en | de | en |
+| Minimum additional clicks | 25 | 75 | 25 |
+| Relative click threshold | 0.1% | 0.3% | 0.1% |
+| Minimum CTR improvement | 0.5 pp | 1.5 pp | 0.5 pp |
+| Analyzed pages | 2,359 | 2,359 | 2,359 |
+| Eligible opportunities | 82 | 14 | 82 |
+| Estimated additional clicks | 4,945.78 | 1,881.69 | 4,945.78 |
+
+The stricter run preserved the diagnostic CSV dimensions (2,359 rows and 49 columns) and column identifiers. Of the 49 columns, 38 remained identical and 11 changed in the combined eligibility and prioritization layer. Both analytical reports were generated successfully.
+
+After restoring the defaults, all CSV values matched the initial run exactly. Both analytical Excel workbooks also matched their initial worksheet names and cell values. This comparison used `data_only=True` and did not verify formatting, formulas, or binary identity. The initial baseline was generated with the new implementation, so this is a reproducibility check rather than a direct comparison with the previous software version.
 
 ## 18. Data Privacy
 
@@ -1235,8 +1275,11 @@ The formatted Excel workbook is not intended to become the authoritative analyti
 
 | Required Change | Relevant File |
 |---|---|
-| Report language configuration | `config/config.toml` |
-| Language configuration resolution | `config/settings.py` |
+| User report language and opportunity thresholds | `User_Inputs.xlsx` |
+| Workbook parsing and validation | `src/user_inputs/manager.py` |
+| Technical fallback configuration | `config/config.toml` |
+| Effective configuration and language resolution | `config/settings.py` |
+| Report runner integration | `run_ctr_opportunities.py`, `run_ctr_performance.py` |
 | Translation lookup and localized formatting | `src/presentation/localization.py` |
 | Translation catalogs | `src/presentation/translations/` |
 | Performance report localization | `src/reporting/definitions/performance_localization.py` |

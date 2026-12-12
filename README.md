@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas)](https://pandas.pydata.org/)
 [![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![Tests](https://img.shields.io/badge/Tests-925%20Passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/Tests-1001%20Passed-brightgreen)](#testing)
 
 **English** | [فارسی](README.fa.md)
 
@@ -160,7 +160,9 @@ The aggregate metrics are based on page-level data and may differ from property-
 - Automatic Excel column sizing.
 - Configurable report appearance.
 - Methodology and glossary worksheets.
-- Excel-based user configuration.
+- Excel-based user configuration without modifying source code.
+- User-configurable report language and CTR opportunity thresholds.
+- Validated user inputs with fallback to developer configuration.
 - Multilingual analytical Excel reports in English, Persian, and German.
 - Language-aware worksheet direction, date formatting, and text presentation.
 - Extensible JSON-based translation catalogs.
@@ -485,20 +487,65 @@ config/config.toml
 
 Adapt the product, category, and article patterns to your website structure.
 
-### 6. Configure Report Language
+### 6. Configure User Inputs
 
-Open `config/config.toml` and select the report language:
+Open the following file in the project root:
 
-```toml
-[reporting]
-report_language = "en"
+```text
+User_Inputs.xlsx
 ```
+
+Use the `Input Parameters` worksheet to configure the analysis without modifying Python source code or technical configuration files.
+
+| Parameter | Default | Description |
+|---|---|---|
+| `analysis_period_days` | 30 | Evaluation period between 7 and 90 days |
+| `run_ctr_opportunities_analysis` | Yes | Enable CTR Opportunities analysis |
+| `run_ctr_performance_analysis` | Yes | Enable CTR Performance analysis |
+| `export_ctr_opportunities_excel` | Yes | Export the CTR Opportunities Excel report |
+| `export_ctr_opportunities_csv` | Yes | Export the CTR Opportunities diagnostic CSV |
+| `export_ctr_performance_excel` | Yes | Export the CTR Performance Excel report |
+| `report_language` | en | Analytical Excel report language |
+| `minimum_potential_clicks_absolute` | 25 | Minimum estimated additional clicks |
+| `minimum_potential_clicks_ratio` | 0.1% | Relative minimum additional click threshold |
+| `minimum_ctr_improvement` | 0.5% | Minimum CTR improvement in percentage points |
+
+The four optional parameters override their corresponding defaults in `config/config.toml`.
+
+If an optional parameter is missing or its value is blank, the application uses the corresponding developer configuration.
+
+Invalid user inputs are rejected with validation errors.
+
+Technical settings, including machine learning parameters, database configuration, URL normalization, and page-type classification, remain in the developer configuration.
+
+#### CTR Opportunity Thresholds
+
+The opportunity thresholds control which pages qualify for inclusion in the primary CTR Opportunities worksheet.
+
+- The absolute minimum click threshold must be a positive integer.
+- The relative minimum click threshold must be greater than 0% and no more than 100%.
+- The minimum CTR improvement must be between 0% and 100%, inclusive.
+
+The effective minimum click threshold for each page type is the greater of:
+
+- The configured absolute minimum click threshold.
+- The configured relative threshold applied to the page type's observed clicks during the evaluation period.
+
+For example, a minimum CTR improvement of 0.5% represents an absolute increase of 0.5 percentage points, such as an increase from 2% to 2.5%.
+
+These settings affect opportunity eligibility and prioritization without changing the underlying statistical, historical, or machine learning CTR estimates.
+
+The CTR Performance Report does not apply these opportunity eligibility thresholds. The separate device-specific analysis is not affected by these three overrides.
+
+### 7. Configure Report Language
+
+Set the `report_language` parameter in `User_Inputs.xlsx`.
 
 | Language | Configuration value | Worksheet direction | Date format |
 |---|---|---|---|
-| English | `"en"` | Left-to-right | YYYY-MM-DD |
-| Persian | `"fa"` | Right-to-left | YYYY/MM/DD |
-| German | `"de"` | Left-to-right | DD.MM.YYYY |
+| English | `en` | Left-to-right | YYYY-MM-DD |
+| Persian | `fa` | Right-to-left | YYYY/MM/DD |
+| German | `de` | Left-to-right | DD.MM.YYYY |
 
 English is the default language.
 
@@ -523,21 +570,7 @@ src/presentation/translations/
 
 See [Reporting Architecture](docs/REPORTING_ARCHITECTURE.md) for technical details.
 
-### 7. Configure User Inputs
-
-Open:
-
-```text
-User_Inputs.xlsx
-```
-
-Select:
-
-- Analysis period.
-- Required analytical reports.
-- Required export formats.
-
-The supported evaluation period ranges from 7 to 90 days.
+Save and close `User_Inputs.xlsx` before running the application.
 
 ### 8. Run the Application
 
@@ -636,6 +669,12 @@ The project includes an extensive automated test suite covering:
 - Multilingual report generation and worksheet direction.
 - Localized dates and preservation of native Excel data types.
 - Configuration and user input validation.
+- Excel-based configuration overrides and precedence.
+- Backward compatibility with earlier user input workbooks.
+- Missing and blank optional parameter fallback.
+- Percentage, language, and threshold validation.
+- Integration of user settings with standalone and combined report execution.
+- Preservation of developer configuration during user overrides.
 
 Run the complete test suite:
 
@@ -647,7 +686,7 @@ Latest recorded test results:
 
 | Metric | Result |
 |---|---:|
-| Passed tests | 925 |
+| Passed tests | 1,001 |
 | Passed subtests | 7 |
 | Failed tests | 0 |
 
@@ -667,6 +706,35 @@ The comparison verified numerical values, native dates, cell data types, workshe
 All three languages produced 2,359 analyzed pages, 82 eligible opportunities, and approximately 4,946 estimated additional clicks.
 
 Device-specific worksheets contained no device-level observations in this validation dataset. Automated comparisons do not independently establish the semantic quality of every translation or the visual readability of every cell.
+
+### User Input Configuration Validation
+
+Excel-based configuration overrides were validated using the real-world evaluation dataset across three application executions.
+
+| Metric | Default Settings | Modified Settings | Restored Settings |
+|---|---:|---:|---:|
+| Absolute minimum potential clicks | 25 | 75 | 25 |
+| Relative minimum potential clicks | 0.1% | 0.3% | 0.1% |
+| Minimum CTR improvement | 0.5 pp | 1.5 pp | 0.5 pp |
+| Analyzed pages | 2,359 | 2,359 | 2,359 |
+| Eligible opportunities | 82 | 14 | 82 |
+| Estimated additional clicks | 4,945.78 | 1,881.69 | 4,945.78 |
+| ML impression coverage | 100% | 100% | 100% |
+
+The modified thresholds changed opportunity eligibility and prioritization while preserving the underlying analytical estimates.
+
+After restoring the default settings, the following comparisons were completed:
+
+| Validation | Result |
+|---|---|
+| Diagnostic CSV dimensions | 2,359 rows and 49 columns |
+| Exact diagnostic CSV data comparison | Passed |
+| CTR Opportunities worksheet names and cell values | Identical |
+| CTR Performance worksheet names and cell values | Identical |
+
+These results confirm reproducibility when restoring the original user settings for the evaluated dataset.
+
+The comparisons use the initial execution of the updated application as the baseline. Excel comparisons cover worksheet names and cell values rather than complete workbook formatting or binary file equivalence.
 
 Automated tests support software reliability and implementation correctness.
 

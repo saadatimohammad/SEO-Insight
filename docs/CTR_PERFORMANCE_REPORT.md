@@ -68,7 +68,7 @@ Pages are included regardless of whether their observed CTR is:
 - Above the machine learning estimate.
 - Below the machine learning estimate.
 
-The report does not apply the combined opportunity eligibility thresholds.
+The report does not apply the combined opportunity eligibility thresholds. The three user-selectable thresholds (`minimum_potential_clicks_absolute`, `minimum_potential_clicks_ratio`, and `minimum_ctr_improvement`) affect the primary CTR Opportunities analysis, not the performance report. Changing them does not filter performance pages or alter their reference estimates.
 
 Consequently, pages with insufficient potential additional clicks, small CTR gaps, or positions outside the opportunity selection range can still appear in the performance report.
 
@@ -578,7 +578,7 @@ The workbook supports three report languages:
 | `de` | German |
 | `fa` | Persian |
 
-The report language is resolved from the shared reporting configuration.
+The report language is selected using `report_language` in `User_Inputs.xlsx`, with the shared reporting configuration providing a fallback when the workbook parameter is absent or blank.
 
 The output directory and workbook filename remain unchanged across languages.
 
@@ -732,7 +732,7 @@ python main.py
 
 Enable the CTR Performance report and its Excel export in `User_Inputs.xlsx`.
 
-Select the desired report language in the `[reporting]` section of `config/config.toml` before execution.
+Select the desired `report_language` in the `Input Parameters` worksheet of `User_Inputs.xlsx` and save the workbook before execution.
 
 The same shared language configuration is used by the CTR Performance and CTR Opportunities reports.
 
@@ -759,7 +759,7 @@ python run_ctr_performance.py
 
 Independent execution requires an existing prepared page dataset.
 
-The standalone runner resolves the report language using the same shared configuration as the standard application workflow.
+The standalone runner reads `User_Inputs.xlsx` and resolves the report language using the same override and fallback rules as the standard application workflow.
 
 No separate language argument is required.
 
@@ -806,21 +806,7 @@ config/reporting.toml
 
 ### 18.1 Report Language Configuration
 
-The shared report language is configured in:
-
-```text
-config/config.toml
-```
-
-For example:
-
-```toml
-[reporting]
-
-report_language = "en"
-```
-
-Supported language values are:
+Set `report_language` in column B of the `Input Parameters` worksheet in `User_Inputs.xlsx`.
 
 | Value | Language |
 |---|---|
@@ -828,21 +814,29 @@ Supported language values are:
 | `de` | German |
 | `fa` | Persian |
 
-The language is resolved by `get_report_language()` in `config/settings.py`.
+The supplied workbook defaults to English. Language codes are normalized to lowercase and validated against installed translation catalogs.
 
-The configuration resolution order is:
+The effective configuration is created by `get_effective_config()` in `config/settings.py`, without modifying the original developer configuration. The language is then resolved by `get_report_language()`.
 
-1. `reporting.report_language`
-2. Legacy `ctr_opportunities.report_language`
-3. Default language (`en`)
+The resolution order is:
 
-The shared reporting setting takes precedence over the legacy setting when both are present.
+1. Valid, nonblank `report_language` in `User_Inputs.xlsx`.
+2. `reporting.report_language` in `config/config.toml`.
+3. Legacy `ctr_opportunities.report_language` in `config/config.toml`.
+4. Default language (`en`).
 
-Language identifiers are normalized and validated against the installed translation resources.
+For example, the developer fallback is:
 
-Invalid or unavailable languages raise a configuration error.
+```toml
+[reporting]
+report_language = "en"
+```
+
+A missing or blank workbook language parameter preserves the configuration fallback, including compatibility with older workbooks. A nonblank invalid or unavailable language raises a user input validation error rather than silently falling back.
 
 The language setting controls report presentation only. It does not modify analytical configuration, page inclusion, historical windows, statistical estimates, or machine learning predictions.
+
+The three opportunity thresholds exposed in the workbook are not used to filter the performance report. Technical peer-support, historical exposure, URL quality, and page classification settings remain in `config/config.toml`.
 
 ## 19. Example Interpretation
 
@@ -951,7 +945,8 @@ A page performing below a reference should be investigated in its broader SEO an
 | `src/reporting/definitions/ctr_performance.py` | Canonical report columns, formatting types, and glossary |
 | `src/reporting/definitions/performance_localization.py` | Localized report definitions, categorical records, dates, and glossary content |
 | `src/presentation/localization.py` | Shared translation lookup and language-specific presentation |
-| `config/settings.py` | Shared report language resolution and validation |
+| `src/user_inputs/manager.py` | Workbook input parsing and validation |
+| `config/settings.py` | Effective configuration overrides and shared report language resolution |
 | `src/reporting/exporters/excel.py` | Excel workbook generation |
 | `src/reporting/styles.py` | Shared Excel styling and column sizing |
 | `config/config.toml` | Analytical configuration |
@@ -977,6 +972,9 @@ Relevant test areas include:
 - Excel formatting.
 - Shared report language configuration.
 - Legacy language configuration compatibility.
+- Workbook language overrides and configuration fallback.
+- Validation of optional workbook settings.
+- Consistent settings propagation through standard and standalone execution.
 - Language normalization and validation.
 - Performance report localization.
 - Localized report definitions and categorical values.
@@ -992,6 +990,8 @@ Dedicated localization test files include:
 | `tests/test_report_language_config.py` | Language configuration, precedence, and validation |
 | `tests/test_performance_localization.py` | Performance report localization |
 | `tests/test_excel_localization.py` | Localized Excel export and data preservation |
+| `tests/test_user_input_overrides.py` | Workbook input validation, override precedence, and fallback |
+| `tests/test_user_input_integration.py` | Settings propagation through standard and standalone runners |
 
 Run the complete project test suite using:
 
@@ -999,7 +999,24 @@ Run the complete project test suite using:
 python -m pytest -q
 ```
 
-The latest recorded complete project test run reported 925 passed tests and 7 passed subtests.
+The latest recorded complete project test run reported 1,001 passed tests and 7 passed subtests.
+
+### 24.1 User Input Configuration Validation
+
+Three executions using the same real-world dataset and 30-day evaluation period were performed after implementing workbook overrides.
+
+| Setting or result | Initial run | Modified settings | Restored settings |
+|---|---:|---:|---:|
+| Report language | `en` | `de` | `en` |
+| Minimum absolute additional clicks | 25 | 75 | 25 |
+| Minimum relative click potential | 0.1% | 0.3% | 0.1% |
+| Minimum CTR improvement | 0.5 pp | 1.5 pp | 0.5 pp |
+| Performance pages | 2,359 | 2,359 | 2,359 |
+| Eligible opportunities in the separate opportunity report | 82 | 14 | 82 |
+
+The modified settings generated a German performance workbook while retaining the same page count. After restoring the original settings, an exact comparison of worksheet names and cell values (loaded with `data_only=True`) confirmed that the performance workbook matched the initial workbook.
+
+The initial run was performed after the override implementation. This comparison verifies reproducibility when restoring settings, not equivalence with a pre-change software version. It does not establish binary workbook identity, formula or formatting equivalence, or exact numerical equivalence between the modified German workbook and the initial English workbook.
 
 Automated tests verify implementation behavior rather than the causal effectiveness of SEO recommendations.
 
