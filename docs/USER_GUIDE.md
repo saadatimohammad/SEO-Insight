@@ -149,16 +149,16 @@ Once a validated portable release is available:
 
 1. Download the Windows release archive.
 2. Extract the entire archive into a writable local directory.
-3. Keep the executable and all supporting files together.
+3. Keep the executable and all supporting files together. Install the [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe) if required.
 4. Configure the application using the instructions in Sections 6 and 7.
 5. Supply compatible input data.
-6. Run `SEO Insight.exe`.
+6. Run `Run SEO Insight.bat`.
 
 Do not move the executable away from its supporting directories.
 
 The portable application uses external configuration files, translation catalogs, and user input files.
 
-No dependency installation or virtual environment activation is required.
+No separate Python installation or virtual environment activation is required. The Microsoft Visual C++ Redistributable (x64) is required. The launcher copies the required runtime DLLs from Windows into the application directory. Always use the launcher instead of starting the executable directly.
 
 Windows security policies may block unsigned applications. Do not disable security protections solely to run SEO Insight.
 
@@ -576,13 +576,13 @@ python main.py
 Open the extracted application directory and double-click:
 
 ```text
-SEO Insight.exe
+Run SEO Insight.bat
 ```
 
 Alternatively, execute the application from Command Prompt:
 
 ```cmd
-"SEO Insight.exe"
+"Run SEO Insight.bat"
 ```
 
 The application automatically performs the selected workflow in either execution mode.
@@ -1385,10 +1385,11 @@ For portable execution, replace the Python installation and environment preparat
 - [ ] Obtain a validated portable Windows release.
 - [ ] Extract the complete application archive.
 - [ ] Keep all supporting files and directories together.
+- [ ] Ensure Microsoft Visual C++ Redistributable (x64) is installed.
 - [ ] Prepare the input data and application settings.
 - [ ] Select the report language and opportunity thresholds in `User_Inputs.xlsx`, then save and close it.
 - [ ] Close existing output workbooks.
-- [ ] Run `SEO Insight.exe`.
+- [ ] Run `Run SEO Insight.bat`.
 - [ ] Review the generated reports.
 
 ## 20. Additional Documentation

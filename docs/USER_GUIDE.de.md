@@ -150,16 +150,16 @@ Sobald eine validierte portable Version verfügbar ist:
 
 1. Laden Sie das Windows-Release-Archiv herunter.
 2. Entpacken Sie das gesamte Archiv in ein lokales Verzeichnis mit Schreibberechtigung.
-3. Bewahren Sie die ausführbare Datei und alle unterstützenden Dateien zusammen auf.
+3. Bewahren Sie die ausführbare Datei und alle unterstützenden Dateien zusammen auf. Installieren Sie bei Bedarf das [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vc14/vc_redist.x64.exe).
 4. Konfigurieren Sie die Anwendung gemäß den Anweisungen in den Abschnitten 6 und 7.
 5. Stellen Sie kompatible Eingabedaten bereit.
-6. Starten Sie `SEO Insight.exe`.
+6. Starten Sie `Run SEO Insight.bat`.
 
 Verschieben Sie die ausführbare Datei nicht aus ihrer zugehörigen Verzeichnisstruktur.
 
 Die portable Anwendung verwendet externe Konfigurationsdateien, Übersetzungskataloge und Benutzereingabedateien.
 
-Eine Installation von Abhängigkeiten oder die Aktivierung einer virtuellen Umgebung ist nicht erforderlich.
+Eine separate Python-Installation oder die Aktivierung einer virtuellen Umgebung ist nicht erforderlich. Das Microsoft Visual C++ Redistributable (x64) wird benötigt. Das Startskript kopiert die benötigten Laufzeit-DLLs aus Windows in das Anwendungsverzeichnis. Verwenden Sie stets das Startskript, anstatt die ausführbare Datei direkt zu starten.
 
 Windows-Sicherheitsrichtlinien können die Ausführung nicht signierter Anwendungen blockieren. Deaktivieren Sie Sicherheitsfunktionen nicht ausschließlich zum Ausführen von SEO Insight.
 
@@ -589,13 +589,13 @@ python main.py
 Öffnen Sie das entpackte Anwendungsverzeichnis und starten Sie die folgende Datei per Doppelklick:
 
 ```text
-SEO Insight.exe
+Run SEO Insight.bat
 ```
 
 Alternativ können Sie die Anwendung über die Windows-Eingabeaufforderung ausführen:
 
 ```cmd
-"SEO Insight.exe"
+"Run SEO Insight.bat"
 ```
 
 Die Anwendung führt den ausgewählten Workflow in beiden Ausführungsmodi automatisch durch.
@@ -1422,10 +1422,11 @@ Ersetzen Sie bei der portablen Ausführung die Schritte zur Python-Installation 
 - [ ] Validierte portable Windows-Version beziehen.
 - [ ] Das vollständige Anwendungsarchiv entpacken.
 - [ ] Alle unterstützenden Dateien und Verzeichnisse zusammen aufbewahren.
+- [ ] Sicherstellen, dass Microsoft Visual C++ Redistributable (x64) installiert ist.
 - [ ] Eingabedaten und Anwendungskonfiguration vorbereiten.
 - [ ] Berichtssprache und Schwellenwerte für Optimierungspotenziale in `User_Inputs.xlsx` auswählen sowie die Arbeitsmappe speichern und schließen.
 - [ ] Bestehende Excel-Ausgabedateien schließen.
-- [ ] `SEO Insight.exe` ausführen.
+- [ ] `Run SEO Insight.bat` ausführen.
 - [ ] Erzeugte Berichte überprüfen.
 
 ## 20. Weiterführende Dokumentation
