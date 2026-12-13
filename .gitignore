@@ -50,3 +50,5 @@ reports/
 /build/
 /dist/
 /dist.zip
+/build_release/
+/dist_release/
