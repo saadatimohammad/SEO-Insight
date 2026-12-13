@@ -1,5 +1,7 @@
 # User Guide
 
+**English** | [فارسی](USER_GUIDE.fa.md) | [Deutsch](USER_GUIDE.de.md)
+
 ## 1. Introduction
 
 SEO Insight is a Python-based application that analyzes Google Search Console data to identify opportunities for improving organic search performance.

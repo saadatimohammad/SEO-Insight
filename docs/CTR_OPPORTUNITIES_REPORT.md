@@ -1,5 +1,7 @@
 # CTR Opportunities Report
 
+**English** | [فارسی](CTR_OPPORTUNITIES_REPORT.fa.md) | [Deutsch](CTR_OPPORTUNITIES_REPORT.de.md)
+
 ## 1. Purpose
 
 The CTR Opportunities report identifies and prioritizes website pages that may attract additional organic search clicks by improving their click-through rate (CTR).

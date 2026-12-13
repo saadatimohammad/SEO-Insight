@@ -1,5 +1,7 @@
 # Reporting Architecture
 
+**English** | [فارسی](REPORTING_ARCHITECTURE.fa.md) | [Deutsch](REPORTING_ARCHITECTURE.de.md)
+
 ## 1. Overview
 
 SEO Insight separates analytical calculations from report presentation.

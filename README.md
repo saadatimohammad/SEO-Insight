@@ -1,3 +1,4 @@
+
 # SEO Insight
 
 ### Data-Driven SEO Opportunity Identification Using Statistical Analysis and Machine Learning
@@ -5,9 +6,9 @@
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas)](https://pandas.pydata.org/)
 [![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![Tests](https://img.shields.io/badge/Tests-1001%20Passed-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/Tests-1001%20Passed-brightgreen)](#automated-tests)
 
-**English** | [فارسی](README.fa.md)
+**English** | [فارسی](README.fa.md) | [Deutsch](README.de.md)
 
 ## Overview
 
@@ -634,7 +635,8 @@ SEO Insight/
 ├── User_Inputs.xlsx
 ├── requirements.txt
 ├── README.md
-└── README.fa.md
+├── README.fa.md
+└── README.de.md
 ```
 
 This structure highlights the primary application components.
@@ -651,6 +653,8 @@ Private data directories and generated analytical outputs are excluded from publ
 | [CTR Performance Report](docs/CTR_PERFORMANCE_REPORT.md) | Performance metrics and comparative analysis |
 | [Machine Learning](docs/MACHINE_LEARNING.md) | Feature engineering, experiments, model selection, and evaluation |
 | [Reporting Architecture](docs/REPORTING_ARCHITECTURE.md) | Report definitions, formatting, and export infrastructure |
+
+<a name="automated-tests"></a>
 
 ## Testing
 

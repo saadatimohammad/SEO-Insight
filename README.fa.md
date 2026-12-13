@@ -1,3 +1,4 @@
+
 # SEO Insight
 
 ### شناسایی فرصت‌های بهبود سئو با استفاده از تحلیل آماری و یادگیری ماشین
@@ -5,9 +6,9 @@
 [![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas)](https://pandas.pydata.org/)
 [![Scikit-learn](https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![Tests](https://img.shields.io/badge/Tests-1001%20Passed-brightgreen)](#آزمونهای-خودکار)
+[![Tests](https://img.shields.io/badge/Tests-1001%20Passed-brightgreen)](#automated-tests)
 
-[English](README.md) | **فارسی**
+[English](README.md) | **فارسی** | [Deutsch](README.de.md)
 
 ## معرفی پروژه
 
@@ -200,7 +201,7 @@ flowchart TD
 
 اطلاعات بیشتر:
 
-[مستند معماری و جریان داده‌ها](docs/ARCHITECTURE_AND_DATA_FLOW.md)
+[مستند معماری و جریان داده‌ها](docs/ARCHITECTURE_AND_DATA_FLOW.fa.md)
 
 ## روش‌شناسی تحلیل
 
@@ -271,7 +272,7 @@ Final Expected CTR =
 
 اطلاعات بیشتر:
 
-[مستند گزارش فرصت‌های بهبود نرخ کلیک](docs/CTR_OPPORTUNITIES_REPORT.md)
+[مستند گزارش فرصت‌های بهبود نرخ کلیک](docs/CTR_OPPORTUNITIES_REPORT.fa.md)
 
 ## توسعه مدل یادگیری ماشین
 
@@ -341,7 +342,7 @@ Final Expected CTR =
 
 اطلاعات بیشتر:
 
-[مستند یادگیری ماشین](docs/MACHINE_LEARNING.md)
+[مستند یادگیری ماشین](docs/MACHINE_LEARNING.fa.md)
 
 ## گزارش‌های پروژه
 
@@ -367,7 +368,7 @@ Final Expected CTR =
 
 تحلیل دستگاه‌های مختلف به داده‌های ورودی جداگانه و سازگار نیاز دارد.
 
-[مستند گزارش فرصت‌های بهبود نرخ کلیک](docs/CTR_OPPORTUNITIES_REPORT.md)
+[مستند گزارش فرصت‌های بهبود نرخ کلیک](docs/CTR_OPPORTUNITIES_REPORT.fa.md)
 
 ### گزارش عملکرد نرخ کلیک
 
@@ -387,7 +388,7 @@ Final Expected CTR =
 
 برخلاف گزارش فرصت‌ها، در این گزارش فیلترهای پذیرش فرصت‌های بهبود اعمال نمی‌شوند.
 
-[مستند گزارش عملکرد نرخ کلیک](docs/CTR_PERFORMANCE_REPORT.md)
+[مستند گزارش عملکرد نرخ کلیک](docs/CTR_PERFORMANCE_REPORT.fa.md)
 
 ### گزارش اعتبارسنجی داده‌ها
 
@@ -565,7 +566,7 @@ User_Inputs.xlsx
 src/presentation/translations/
 ```
 
-اطلاعات فنی بیشتر در [مستند معماری گزارش‌دهی](docs/REPORTING_ARCHITECTURE.md) ارائه می‌شود.
+اطلاعات فنی بیشتر در [مستند معماری گزارش‌دهی](docs/REPORTING_ARCHITECTURE.fa.md) ارائه می‌شود.
 
 فایل اکسل را پیش از اجرای برنامه ذخیره کنید و ببندید.
 
@@ -593,7 +594,7 @@ reports/
 
 برای مشاهده راهنمای کامل نصب، تنظیمات، داده‌های ورودی و رفع خطاهای رایج، مستند زیر را مطالعه کنید:
 
-[راهنمای کاربران](docs/USER_GUIDE.md)
+[راهنمای کاربران](docs/USER_GUIDE.fa.md)
 
 ## ساختار پروژه
 
@@ -631,7 +632,8 @@ SEO Insight/
 ├── User_Inputs.xlsx
 ├── requirements.txt
 ├── README.md
-└── README.fa.md
+├── README.fa.md
+└── README.de.md
 ```
 
 این ساختار اجزای اصلی نرم‌افزار را نمایش می‌دهد.
@@ -642,14 +644,16 @@ SEO Insight/
 
 | مستند | توضیحات |
 |---|---|
-| [راهنمای کاربران](docs/USER_GUIDE.md) | نصب، تنظیمات، اجرا و رفع خطا |
-| [معماری و جریان داده‌ها](docs/ARCHITECTURE_AND_DATA_FLOW.md) | معماری سیستم و فرایند پردازش داده‌ها |
-| [گزارش فرصت‌های بهبود نرخ کلیک](docs/CTR_OPPORTUNITIES_REPORT.md) | تخمین، شرایط پذیرش و اولویت‌بندی فرصت‌ها |
-| [گزارش عملکرد نرخ کلیک](docs/CTR_PERFORMANCE_REPORT.md) | شاخص‌های عملکرد و تحلیل‌های مقایسه‌ای |
-| [یادگیری ماشین](docs/MACHINE_LEARNING.md) | مهندسی ویژگی‌ها، آزمایش‌ها، انتخاب مدل و ارزیابی |
-| [معماری گزارش‌دهی](docs/REPORTING_ARCHITECTURE.md) | ساختار گزارش‌ها، قالب‌بندی و زیرساخت خروجی |
+| [راهنمای کاربران](docs/USER_GUIDE.fa.md) | نصب، تنظیمات، اجرا و رفع خطا |
+| [معماری و جریان داده‌ها](docs/ARCHITECTURE_AND_DATA_FLOW.fa.md) | معماری سیستم و فرایند پردازش داده‌ها |
+| [گزارش فرصت‌های بهبود نرخ کلیک](docs/CTR_OPPORTUNITIES_REPORT.fa.md) | تخمین، شرایط پذیرش و اولویت‌بندی فرصت‌ها |
+| [گزارش عملکرد نرخ کلیک](docs/CTR_PERFORMANCE_REPORT.fa.md) | شاخص‌های عملکرد و تحلیل‌های مقایسه‌ای |
+| [یادگیری ماشین](docs/MACHINE_LEARNING.fa.md) | مهندسی ویژگی‌ها، آزمایش‌ها، انتخاب مدل و ارزیابی |
+| [معماری گزارش‌دهی](docs/REPORTING_ARCHITECTURE.fa.md) | ساختار گزارش‌ها، قالب‌بندی و زیرساخت خروجی |
 
 مستندات تخصصی پروژه به زبان انگلیسی تهیه شده‌اند.
+
+<a name="automated-tests"></a>
 
 ## آزمون‌های خودکار
 

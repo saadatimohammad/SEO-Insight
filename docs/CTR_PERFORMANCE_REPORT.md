@@ -1,5 +1,7 @@
 # CTR Performance Report
 
+**English** | [فارسی](CTR_PERFORMANCE_REPORT.fa.md) | [Deutsch](CTR_PERFORMANCE_REPORT.de.md)
+
 ## 1. Purpose
 
 The CTR Performance report provides a comprehensive view of page-level organic search performance.

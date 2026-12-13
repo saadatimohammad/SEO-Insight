@@ -1,5 +1,7 @@
 # Architecture and Data Flow
 
+**English** | [فارسی](ARCHITECTURE_AND_DATA_FLOW.fa.md) | [Deutsch](ARCHITECTURE_AND_DATA_FLOW.de.md)
+
 ## 1. Overview
 
 SEO Insight is a modular Python application that transforms Google Search Console data into actionable insights for organic search optimization.
@@ -427,7 +429,8 @@ SEO Insight/
 ├── User_Inputs.xlsx
 ├── requirements.txt
 ├── README.md
-└── README.fa.md
+├── README.fa.md
+└── README.de.md
 ```
 
 Some local directories and generated artifacts are not included in version control.

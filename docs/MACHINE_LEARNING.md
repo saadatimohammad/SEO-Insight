@@ -1,5 +1,7 @@
 # Machine Learning
 
+**English** | [فارسی](MACHINE_LEARNING.fa.md) | [Deutsch](MACHINE_LEARNING.de.md)
+
 ## 1. Overview
 
 SEO Insight uses machine learning to estimate the click-through rate (CTR) of website pages based on their observed search performance, page characteristics, and historical behavior.
